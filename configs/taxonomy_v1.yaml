@@ -1,0 +1,140 @@
+# Taxonomy v1 (DRAFT until frozen at the end of Phase 0).
+#
+# Source: NASA ASRS Coding Taxonomy (April 2024 edition) and the ASRS Database Fields sheet.
+# The value lists below were read from those documents, then cross-checked against real
+# record snippets. Two known gaps are marked "VERIFY". Run scripts/load_asrs.py on your first
+# real export: it writes data/interim/asrs_clean_value_counts.md listing the distinct values that
+# actually occur, so you can correct these lists before freezing.
+#
+# The extraction model tags reports on four axes. Each axis has a matching ASRS coded field,
+# which is our gold label.
+#   axis                  ASRS coded field
+#   anomaly               Events > Anomaly (main category)
+#   contributing_factor   Assessments > Contributing Factors / Situations
+#   primary_problem       Assessments > Primary Problem
+#   human_factor          Human Factors
+
+version: 1
+status: DRAFT
+
+axes:
+  anomaly:
+    labels:
+      - Aircraft Equipment
+      - Airspace Violation
+      - ATC Issues
+      - Conflict
+      - Deviation - Altitude
+      - Deviation - Speed
+      - Deviation - Track / Heading
+      - Deviation / Discrepancy - Procedural
+      - Flight Deck/Cabin/Aircraft Event
+      - Ground Event / Encounter
+      - Ground Excursion
+      - Ground Incursion
+      - Inflight Event / Encounter
+      - No Specific Anomaly Occurred
+      - Other
+
+  contributing_factor:
+    # VERIFY: the taxonomy sheet lists 16 values; "Aircraft" is added because real records show
+    # "Contributing Factors / Situations : Aircraft".
+    labels:
+      - Aircraft
+      - Airport
+      - Airspace Structure
+      - ATC Equipment / Nav Facility / Buildings
+      - Chart or Publication
+      - Company Policy
+      - Environment - Non-Weather Related
+      - Equipment / Tooling
+      - Human Factors
+      - Incorrect / Not Installed / Unavailable Part
+      - Logbook Entry
+      - Manuals
+      - MEL
+      - Procedure (inc. Airspace Authorization)
+      - Software and Automation
+      - Staffing
+      - Weather
+
+  primary_problem:
+    # VERIFY: the sheet lists 12 values; "Human Factors" is added because real records show
+    # "Primary Problem : Human Factors". Other contributing-factor values may also occur here.
+    labels:
+      - Aircraft
+      - Airport
+      - Airspace Structure
+      - Ambiguous
+      - Chart or Publication
+      - Company Policy
+      - Equipment / Tooling
+      - Human Factors
+      - Logbook Entry
+      - Manuals
+      - Procedure
+      - Software and Automation
+      - Weather
+
+  human_factor:
+    # "Callback" appears in the sheet's list but is a coding-form field, not a human factor,
+    # so it is left out.
+    labels:
+      - Communication Breakdown
+      - Confusion
+      - Distraction
+      - Fatigue
+      - Human-Machine Interface
+      - Physiological - Other
+      - Situational Awareness
+      - Time Pressure
+      - Training / Qualification
+      - Troubleshooting
+      - Workload
+      - Other / Unknown
+
+# Candidate hazard categories for the forecasting target (D-2, D-4).
+# A report belongs to a category if ANY of its Anomaly values contains ANY pattern below
+# (case-insensitive, spacing around "/" and "-" ignored). A report can belong to several.
+# These are candidates: keep the 3-5 with enough volume after the sparsity report.
+hazard_categories:
+  runway_ground_safety:
+    description: Runway/taxiway incursions and excursions, ground conflicts
+    match: ["ground incursion", "ground excursion", "ground conflict"]
+  altitude_track_deviation:
+    description: Altitude, speed and track/heading deviations
+    match: ["deviation - altitude", "deviation - speed", "deviation - track"]
+  airspace_atc_conflict:
+    description: Airspace violations, ATC issues, airborne conflicts and NMACs
+    match: ["airspace violation", "atc issues", "airborne conflict", "nmac"]
+  procedural_deviation:
+    description: Deviations from clearances, FARs, published procedures
+    match: ["deviation / discrepancy - procedural"]
+  equipment_problem:
+    description: Aircraft equipment problems (critical and less severe)
+    match: ["aircraft equipment"]
+  weather_turbulence:
+    description: Weather and turbulence encounters
+    match: ["weather / turbulence"]
+  approach_and_control:
+    description: Unstabilized approaches and loss of aircraft control
+    match: ["unstabilized approach", "loss of aircraft control"]
+  wildlife_object:
+    description: Bird/animal strikes and object encounters
+    match: ["bird / animal", "person / animal / bird", "object"]
+  cftt_cfit:
+    description: Controlled flight toward/into terrain (CFTT/CFIT) - added 2026-10-13 after the
+      real pilot pull showed this is a large, serious category (81/944 = 8.6% in a 2-month sample)
+      that no original candidate pattern matched.
+    match: ["cftt", "cfit"]
+  smoke_fire_fumes:
+    description: Smoke, fire, fumes or odor events in the flight deck/cabin/aircraft - added
+      2026-10-13 from real pilot data (37/944).
+    match: ["smoke / fire / fumes / odor"]
+  fuel_issue:
+    description: In-flight fuel issues - added 2026-10-13 from real pilot data (35/944).
+    match: ["fuel issue"]
+  wake_vortex:
+    description: Wake vortex encounters - added 2026-10-13 from real pilot data (10/944, small
+      but distinct from weather/turbulence).
+    match: ["wake vortex"]

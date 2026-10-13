@@ -1,0 +1,7 @@
+# Phase 0 dependencies. Later phases add their own (LLM client, networkx, torch, ...) - add them here as you go.
+pandas>=2.0
+numpy>=1.24
+scikit-learn>=1.3
+PyYAML>=6.0
+jsonschema>=4.18
+pytest>=7.0

@@ -1,0 +1,25 @@
+{
+  "schema_version": "1.0",
+  "acn": "0000000",
+  "month": "2023-05",
+  "airport": "ORD",
+  "flight_phase": "Final Approach",
+  "anomalies": ["Deviation - Altitude", "Inflight Event / Encounter"],
+  "factors": [
+    {
+      "axis": "human_factor",
+      "label": "Fatigue",
+      "evidence": "EXAMPLE ONLY - We had both been awake for over 16 hours and missed the crossing restriction.",
+      "verification": { "score": 0.91, "verdict": "supported", "verifier": "example" }
+    },
+    {
+      "axis": "contributing_factor",
+      "label": "Weather",
+      "evidence": "EXAMPLE ONLY - Low ceilings and gusting wind made the approach demanding.",
+      "verification": { "score": 0.78, "verdict": "supported", "verifier": "example" }
+    }
+  ],
+  "model": "example-model",
+  "prompt_id": "few_shot",
+  "extracted_at": "2026-09-24T00:00:00Z"
+}

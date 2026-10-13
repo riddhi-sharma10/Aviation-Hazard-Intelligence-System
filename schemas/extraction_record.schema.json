@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ahis/extraction_record/1.0",
+  "title": "AHIS extraction record v1.0",
+  "description": "One record per ASRS report, produced by the LLM extractor (Parth) and consumed by the knowledge graph (Mehak) and the monthly signal table (Manya). FREEZE by Oct 14 (roadmap Phase 1); after that, version changes instead of editing.",
+  "type": "object",
+  "required": ["schema_version", "acn", "month", "airport", "flight_phase", "factors", "model", "prompt_id"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "acn": { "type": "string", "minLength": 1, "description": "ASRS report number (ACN)." },
+    "month": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])$", "description": "Incident month, YYYY-MM (ASRS dates are month-level)." },
+    "airport": { "type": ["string", "null"], "description": "Resolved airport code, or null if not identified." },
+    "flight_phase": { "type": ["string", "null"] },
+    "anomalies": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Predicted anomaly main categories (taxonomy axis 'anomaly')."
+    },
+    "factors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["axis", "label", "evidence", "verification"],
+        "additionalProperties": false,
+        "properties": {
+          "axis": { "enum": ["anomaly", "contributing_factor", "primary_problem", "human_factor"] },
+          "label": { "type": "string", "description": "Must be a label from configs/taxonomy_v1.yaml for this axis." },
+          "evidence": { "type": "string", "description": "The exact sentence (or shortest span) from the narrative that supports the label." },
+          "verification": {
+            "type": "object",
+            "required": ["score", "verdict"],
+            "additionalProperties": false,
+            "properties": {
+              "score": { "type": "number", "minimum": 0, "maximum": 1, "description": "Support score from the verification pass. Reused as edge confidence in the knowledge graph. Must be calibrated against gold labels (Phase 4) before it is trusted." },
+              "verdict": { "enum": ["supported", "weak", "unsupported"] },
+              "verifier": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "model": { "type": "string", "description": "Model used for extraction." },
+    "prompt_id": { "type": "string", "description": "Which prompt variant (zero_shot / few_shot / structured_output / ...)." },
+    "extracted_at": { "type": "string", "format": "date-time" }
+  }
+}

@@ -1,0 +1,70 @@
+# Project-wide settings for the Aviation Hazard Intelligence System (AHIS).
+#
+# Everything marked PROPOSED is a decision the team still has to confirm.
+# The decision IDs (D-1, D-2, ...) point to docs/decisions.md.
+# Change values here, not inside the code.
+
+project:
+  name: Aviation Hazard Intelligence System
+  team: [Parth, Manya, Mehak, Riddhi]
+
+data:
+  asrs_raw_dir: data/raw/asrs          # real ASRS CSV exports go here (gitignored)
+  clean_path: data/interim/asrs_clean.csv
+  # PROPOSED (D-3): last 5-8 years. Adjust after you see what the export contains.
+  date_range:
+    start: "2018-01"
+    end: "2025-12"
+  # PROPOSED (D-3): leave empty to use the top-N airports by report count.
+  # After the first sparsity report, replace with an explicit list of airport codes.
+  airports: []
+  top_n_airports: 50
+
+forecasting:
+  # PROPOSED (D-4): monthly, because ASRS dates are month-level (yyyymm).
+  granularity: month
+  target:
+    # A month is "elevated" if its count is above (trailing mean + k_sd * trailing SD),
+    # using ONLY the previous window_months months (never the current or future months).
+    window_months: 12
+    k_sd: 1.0
+    # If the trailing mean is below this, the target is undefined for that month and the
+    # month is left out. It stops "0 reports then 1 report" counting as an elevated month.
+    min_trailing_mean: 1.0
+  # PROPOSED (D-8): information lag. A forecast for month t may only use
+  # weather/traffic through month t-1, and ASRS-derived features through month
+  # t-1-asrs_filing_lag_months, because reports keep arriving after the incident month.
+  weather_traffic_lag_months: 1
+  asrs_filing_lag_months: 1
+
+sparsity:
+  # PROPOSED go/no-go thresholds. These are starting points, not laws. If you change them,
+  # write down why in docs/decisions.md.
+  min_mean_reports_per_month: 2.0      # a series needs at least this many reports/month on average
+  min_defined_months: 24               # months where the elevated target is defined
+  min_viable_series: 30                # airport x category series that pass the two tests above
+  min_viable_airports: 8               # distinct airports among the viable series
+  min_pooled_test_positives: 150       # elevated months in the test period, summed over viable series
+
+splits:
+  # PROPOSED (D-4). Strictly time-based; no random shuffling across time.
+  train_end: "2022-12"
+  val_end: "2023-12"                   # test = every month after val_end
+
+extraction:
+  # Held-out evaluation set for the gold-label comparison (Phase 1).
+  eval_set_size: 500
+  random_seed: 42
+
+llm:
+  # D-5: PROPOSED (2026-10-13), needs team sign-off in docs/decisions.md.
+  # Anthropic Claude Haiku 5.5 - current cheapest Claude model (Oct 2026 pricing), good fit
+  # for structured JSON extraction from short narratives. The >100K-token-prompt tier is
+  # priced higher; our per-report prompts are far under that. Re-check
+  # platform.claude.com/docs/en/about-claude/pricing before any full run; prices change.
+  provider: anthropic
+  model: claude-haiku-5-5
+  price_input_usd_per_mtok: 0.10
+  price_output_usd_per_mtok: 0.50
+  usd_inr: 95.0
+  budget_cap_inr: 2000   # PROPOSED starting cap for the pilot + prompt experiment; raise after the real pilot bill

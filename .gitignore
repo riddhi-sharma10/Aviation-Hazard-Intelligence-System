@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.ipynb_checkpoints/
+
+# Secrets - never commit API keys
+.env
+.env.*
+*.key
+
+# Data. Raw downloads are large and not ours to redistribute; regenerate them with the download guide.
+data/raw/*
+!data/raw/asrs/
+data/raw/asrs/*
+!data/raw/asrs/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

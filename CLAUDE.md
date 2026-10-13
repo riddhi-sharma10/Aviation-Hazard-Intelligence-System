@@ -1,0 +1,71 @@
+# Aviation Hazard Intelligence System (AHIS)
+
+End-term AI project, BMU B.Tech CSE. Team: Parth, Manya, Mehak, Riddhi.
+Full idea: @docs/PROJECT.md. Roadmap: @docs/ROADMAP.md. Open decisions: @docs/decisions.md.
+
+## What we are building (short)
+Three layers on NASA ASRS (Aviation Safety Reporting System) incident reports:
+1. **Reader** - an LLM extracts causal factors from ASRS narratives, a verification pass scores each one,
+   and the verified factors form a knowledge graph searched with A*.
+2. **Predictor** - forecast whether an airport-month has *elevated* hazard reports for a hazard category.
+   The experiment that decides the project:
+   - Model A: weather + traffic + seasonality
+   - Model A+: A plus lagged raw ASRS report counts (the control)
+   - Model B: A+ plus the LLM-extracted signal
+   - **B vs A+ is the comparison that matters.** B vs A alone proves nothing, because A+ already gets the
+     information that ASRS counts carry.
+3. **Assistant** - grounded RAG assistant that cites report IDs (ACNs) and A* graph paths.
+
+Support pieces: autoencoder anomaly feature, fine-tuned Transformer baseline, robustness audit,
+CSP planner (stretch goal only).
+
+## Current phase
+Phase 0: go/no-go infrastructure (loader, taxonomy, sparsity check, eval harness, cost estimator,
+extraction schema). See @docs/PHASE0_CHECKLIST.md. Nothing in Phase 0 has been run on real data yet.
+
+## Layout
+- `src/ahis/` - library code (`asrs/` loader + taxonomy, `data/` airports, `forecasting/` target + sparsity,
+  `eval/` metrics + splits, `costs.py`, `schema.py`)
+- `configs/project.yaml` - every tunable. Proposed values are tagged with decision IDs (D-x).
+- `configs/taxonomy_v1.yaml` - DRAFT label sets. Freeze after checking real value counts.
+- `schemas/` - extraction record JSON Schema (v1.0, freeze by Oct 14)
+- `scripts/` - CLIs: `load_asrs.py`, `sparsity_report.py`, `estimate_cost.py`, `validate_records.py`,
+  `make_synthetic_asrs.py`
+- `data/` - gitignored except `.gitkeep`. Never commit raw ASRS/NOAA/BTS downloads or API keys.
+- `tests/` - `python -m pytest -q` must pass before any commit
+
+## Commands
+```
+pip install -r requirements.txt
+python -m pytest -q
+python scripts/load_asrs.py --raw-dir data/raw/asrs --out data/interim/asrs_clean.csv
+python scripts/sparsity_report.py --clean data/interim/asrs_clean.csv
+python scripts/estimate_cost.py --price-in <usd/Mtok> --price-out <usd/Mtok> --usd-inr <rate> --budget-cap-inr <n>
+```
+
+## Rules that must not be broken
+- **No future leakage.** Anything used to predict month t must be known before t. Weather/traffic go through
+  t-1; ASRS features go through t-1 minus the filing lag (D-8). Backtests are rolling-origin with an embargo,
+  never random splits. There are tests for this; do not weaken them.
+- **Targets use past data only** (D-4): elevated iff count_t > mean(t-12..t-1) + 1 SD of the same window.
+- **Never report numbers from synthetic data.** Synthetic files and ACNs starting with 9 are for testing code.
+- **Few-shot examples come from the train split only.** Gold labels for evaluation never enter prompts.
+- **Wording for novelty:** say "we found no...", never "nobody has...". Cite prior art honestly:
+  Zhang & Mahadevan 2019 (text + structured fusion), AACKG (self-judgment verification),
+  AI4AirSafe, arXiv 2604.13101 (aviation KGs with LLMs), arXiv 2608.04697 (HaGen, scenario generation).
+- A* on the graph shows association, not proven causation. Do not claim causal discovery.
+- Human ASRS codes are noisy, so F1 against gold labels has a ceiling below 1.0. Report micro, macro and
+  per-class, with bootstrap CIs. Report negative results as plainly as positive ones.
+- Do not hardcode LLM prices. They live in config or CLI flags (D-5).
+
+## Unverified assumptions (check on a real export before trusting)
+- The exact CSV header layout (two header rows vs flattened `Section__Field`). The loader handles both.
+- `;` as the multi-value separator inside coded fields.
+- `ZZZ` in Locale Reference means an unidentified airport.
+- Taxonomy label lists are drafts; two labels were added because real records show them.
+- The sparsity thresholds in `configs/project.yaml` are proposals.
+
+## Working style
+- Small, tested steps. Add a test with every new function in `src/`.
+- When a decision is made, write it in `docs/decisions.md` with the reason and date.
+- Prefer plain, honest reporting over impressive-sounding claims.
