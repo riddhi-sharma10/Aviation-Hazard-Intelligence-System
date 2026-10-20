@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ahis/extraction_record/1.0",
   "title": "AHIS extraction record v1.0",
-  "description": "One record per ASRS report, produced by the LLM extractor (Parth) and consumed by the knowledge graph (Mehak) and the monthly signal table (Manya). FREEZE by Oct 14 (roadmap Phase 1); after that, version changes instead of editing.",
+  "description": "One record per ASRS report, produced by the LLM extractor and consumed by the knowledge graph and the monthly signal table. FROZEN 2026-10-19 (see docs/decisions.md D-6b); after this, version changes (e.g. 1.1) instead of editing in place.",
   "type": "object",
   "required": ["schema_version", "acn", "month", "airport", "flight_phase", "factors", "model", "prompt_id"],
   "additionalProperties": false,

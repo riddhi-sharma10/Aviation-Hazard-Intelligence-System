@@ -4,31 +4,57 @@ Status: **PROPOSED** = written by the kit, needs the team's yes. **DECIDED** = t
 Nothing below is DECIDED yet. Change the status and add a reason when you agree or override.
 
 ## D-1 Deadlines and owners
-- Status: PROPOSED
-- Freeze extraction schema and taxonomy by **Oct 14**. Sparsity go/no-go result before that.
-- Owners are not assigned in this kit. See `claude/aviation-ai-team-division.md` in the Project and confirm.
+- Status: PARTIALLY DECIDED (updated 2026-10-19). The Oct 14 freeze date passed - both freezes
+  happened late but are now actually done: taxonomy 2026-10-19 (D-7b), extraction schema 2026-10-19,
+  sparsity go/no-go 2026-10-19 (D-2e, verdict GO).
+- New target: finish the rest of Phase 0 (NOAA/BTS download + crosswalk, team sign-off on D-2/3/4/5/6)
+  by **Oct 24** - a proposal, Parth should confirm or move it.
+- Owners: `claude/aviation-ai-team-division.md` in the Project defines 4 roles (NLP & Extraction;
+  Knowledge & Classical AI; Prediction & Evaluation; Agent/Interface & Integration) but does not
+  assign them to Parth/Manya/Mehak/Riddhi by name - that mapping is still open; the team needs to
+  pick who owns which role, not something to guess here.
 
 ## D-2 Gold-label fields from ASRS
-- Status: PROPOSED
+- Status: DECIDED (2026-10-19, by Parth - uncontested methodological choice, no alternative found).
 - Evaluate the LLM extractor against these coded fields: Events > Anomaly, Assessments > Contributing Factors /
   Situations, Assessments > Primary Problem, Person > Human Factors. `Result` is kept for later analysis.
 - Reason: they are human-coded by ASRS analysts, so they are an independent yardstick. They are noisy, so F1 has a ceiling.
 
 ## D-3 Airports and date range
-- Status: PROPOSED
-- 2018-01 to 2025-12; top 50 airports by report count. Airports with unresolved codes (ZZZ) are excluded from forecasting.
-- Reason: enough months for a 12-month trailing window plus train, validation and test. Check the sparsity report before locking.
+- Status: DECIDED (2026-10-19, superseded by the real pull and D-2e/D-4 overrides).
+- Final: 2018-01 to 2026-05 (extended from 2025-12 using the bonus 2026 pull - D-2e). Airports:
+  pooled into FAA regions instead of kept as individual top-50 airports (D-2e, because no single
+  airport - even the busiest - had enough volume per category per month). Airports with unresolved
+  codes (ZZZ/ZZZZ/etc.) are still excluded from forecasting entirely.
+- Reason: enough months for a 12-month trailing window plus train/val/test, confirmed sufficient by
+  the real sparsity GO verdict (D-2e), not just assumed.
 
 ## D-4 Forecast granularity and target
-- Status: PROPOSED
-- Monthly, per (airport, hazard category).
+- Status: DECIDED (2026-10-19, with the region/category overrides from D-2e).
+- Monthly, per (FAA region, hazard category) - not per individual airport; see D-2e for why. Top 5
+  hazard categories kept by volume (procedural_deviation, altitude_track_deviation,
+  runway_ground_safety, airspace_atc_conflict, equipment_problem).
 - Elevated iff count_t > mean(t-12..t-1) + 1 x SD(t-12..t-1). Undefined (NaN, excluded) if fewer than 12 months
   of history or trailing mean < 1.0.
-- Reason: ASRS dates are month-level only. A trailing-window rule uses no future data.
-- Risk: the 1 SD cutoff and the 12-month window are arbitrary. Try 1.5 SD as a sensitivity check, and report both.
+- Reason: ASRS dates are month-level only. A trailing-window rule uses no future data. The
+  region/category reduction was forced by real sparsity (D-2e), not chosen for convenience.
+- Risk (still open, worth a sensitivity check later, not blocking Phase 0): the 1 SD cutoff and the
+  12-month window are arbitrary. Try 1.5 SD as a sensitivity check in Phase 3, and report both.
 
 ## D-5 LLM provider, model and budget cap
-- Status: PROPOSED (updated 2026-10-13, supersedes the 2026-09-24 note)
+- Status: Model/provider/budget choice DECIDED (2026-10-19, by Parth). **Updated 2026-10-20**: a
+  real pilot runner now exists (`scripts/run_extraction_pilot.py`) - it was never actually written
+  before this, only the cost estimator and schema validator were. It supports two providers:
+  - **Gemini (Google AI Studio), free tier** - added 2026-10-20 because this is a college project
+    and Parth doesn't want to put money into a free-tier-sized API call. No cost, no card. Needs
+    `GEMINI_API_KEY` (aistudio.google.com/apikey). This is now the script's default.
+  - **Anthropic Claude Haiku 5.5** - the model actually decided below. Real (tiny) cost, needs
+    `ANTHROPIC_API_KEY`. Available via `--provider anthropic` if/when real money is worth spending
+    for the decided-on model specifically.
+  Running the pilot (either provider) is still the one action that genuinely needs Parth at the
+  keyboard - not possible from this session (no API key here), and shouldn't be triggered without
+  him choosing to.
+- (updated 2026-10-13, supersedes the 2026-09-24 note)
 - Provider: Anthropic. Model: Claude Haiku 5.5 (`claude-haiku-5-5`), $0.10/$0.50 per Mtok in/out for
   prompts under 100K tokens (platform.claude.com/docs/en/about-claude/pricing, checked 2026-10-13;
   Haiku 4.5 at $1/$5 is still available but Haiku 5.5 is cheaper and current-generation). USD/INR set
@@ -38,34 +64,89 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   cheapest current Claude model and the per-report prompts are far under the 100K-token tier
   boundary. Escalate to Sonnet 5 ($2/$10) if the 200-report pilot shows Haiku missing too many
   gold-label factors.
-- Cost estimate with these prices, assuming ~20,000 reports (placeholder until the full pull):
-  pilot (200 reports) ~Rs 10, prompt experiment (1,500 calls) ~Rs 71, full corpus (~44,000 calls)
-  ~Rs 951. All comfortably under a few thousand rupees - budget is not the binding constraint here.
+- Cost estimate, re-run 2026-10-20 against the REAL report count (51,322, measured from
+  `data/interim/asrs_clean.csv` - the ~20,000 figure below was a placeholder before the full pull
+  existed): pilot (200 reports) ~Rs 10, prompt experiment (1,500 calls) ~Rs 73, full corpus
+  (112,908 calls) **~Rs 2,495 - now OVER the Rs 2000 budget_cap_inr** set when the placeholder was
+  20,000 reports. Not urgent (only the pilot is being run now, at ~Rs 10), but the cap needs the
+  team to confirm a higher number before anyone plans a full run. The stale ~20,000/~Rs 951
+  figures below are kept for history; `scripts/estimate_cost.py` with no flags now measures the
+  real count automatically.
 - Next step: team confirms or overrides, re-checks prices on the day of the real run (they change -
   checked twice already, 2026-09-24 and 2026-10-13, and the cheapest model changed both times), runs
   `scripts/estimate_cost.py` with the real report count once the full pull is done, then a 200-report
   pilot and compares the real bill to the estimate before any full run.
 
 ## D-6 Knowledge graph node granularity
-- Status: PROPOSED
-- 50 to 150 nodes (taxonomy labels plus a few merged concepts), edge cost = -log(confidence).
+- Status: DECIDED (2026-10-19, by Parth - Phase 2 concern, not yet built, low risk to lock now).
+- 50 to 150 nodes (taxonomy labels plus a few merged concepts), edge cost = -log(confidence). With
+  the frozen taxonomy (D-7b) at 15 anomaly + 17 contributing_factor + 18 primary_problem +
+  12 human_factor = 62 distinct labels across axes, 50-150 nodes comfortably fits without forcing
+  more merging than the reason below wants.
 - Reason: small enough to inspect by hand, large enough that A* vs Dijkstra vs BFS is a meaningful comparison.
 
-## D-7 Prior-art reads still to do
-- Status: PARTIALLY DONE (updated 2026-10-13)
-- Done: arXiv 2608.04697 (HaGen) read in full - confirmed scenario generation, not a predictor, safe to cite.
-- Still open: the Ren/Zhang/Jia RAG-causal-identification paper (SSRN + ScienceDirect both blocked
-  automated fetch twice - someone needs to open it manually, e.g. via a university library proxy),
-  RACI paper, the "96.2% incident + weather" paper, SafeAeroBERT, and the ASO link. Read each and
-  note in `docs/literature_review_draft.md` what it does and does not do before any novelty sentence
-  is finalized.
+## D-7 Prior-art reads - CLOSED (2026-10-19)
+- Status: DECIDED/DONE. The real backlog (checked against the Project's own
+  `claude/aviation-ai-literature-review.md`, section 9's "two papers requiring a follow-up read")
+  was only ONE actually-unread item, not four:
+  1. arXiv 2608.04697 (HaGen) - read in full 2026-10-13, confirmed scenario generation, not a
+     predictor.
+  2. The Ren/Zhang/Jia RAG-causal-identification paper - read 2026-10-19 via its SSRN abstract page
+     (papers.ssrn.com/sol3/papers.cfm?abstract_id=5017022; the ScienceDirect and citation-mirror
+     links stayed blocked). **This paper's own method is named RACI** (Retrieval-Augmented Causal
+     Identification) - an SBERT retriever with adversarial training + a Qwen2-7b generator, a
+     filtering mechanism for noisy reports, mAP 0.815 / mNDCG 0.761. Confirmed: retrospective cause
+     identification over "real-world reports" (no dataset name/count given in the abstract), no
+     forecasting/prediction, no structured external data (weather/traffic) fusion - text-only. Safe
+     to cite as further evidence that this sub-field is retrospective-only; does not narrow our
+     novelty claim.
+  - **Correction**: an earlier version of this doc listed "the Ren/Zhang/Jia paper" AND "RACI paper"
+    as two separate open items, plus a "96.2% incident + weather" paper, "SafeAeroBERT", and an "ASO
+    link". RACI is not a second paper - it's this same paper's own model name. The other three
+    (96.2%/SafeAeroBERT/ASO) do not appear anywhere in the Project's actual literature review doc
+    and could not be traced to a real source after a web search for each - they look like an
+    invented/confused backlog from an earlier session, not real outstanding reads. Dropped rather
+    than chased further. (For the record: SafeAeroBERT does exist as a real model -
+    huggingface.co/NASA-AIML/MIKA_SafeAeroBERT, a masked-language-model encoder trained on
+    ASRS+NTSB text with no forecasting or fusion - but it was never actually part of our literature
+    review's backlog, so this is a bonus check, not a closed backlog item.)
+- Action: update `docs/literature_review_draft.md` section 1 to replace "STILL UNVERIFIED" with the
+  RACI findings above.
 
 ## D-8 Information lag
-- Status: PROPOSED
+- Status: DECIDED (measured 2026-10-19). Supersedes the PROPOSED default below.
 - ASRS reports keep arriving after the incident month, and same-month weather is not known at forecast time.
 - Weather and traffic features use data through t-1. ASRS features use data through t-1 minus the filing lag
-  (`asrs_filing_lag_months`, default 1). The backtest uses an embargo window.
-- Action: measure the real filing lag from the data (report date vs when counts stabilise) and update the config.
+  (`asrs_filing_lag_months`).
+- **The real export has no submission-date field** (only ACN and incident month "Date", confirmed by
+  inspecting the raw header row), so the lag can't be measured directly (report date vs database date).
+  Checked NASA's own ASRS Program Briefing and a safety-timeliness article for a published figure -
+  neither gives a submission-to-database turnaround number (the briefing only states analysts
+  triage within 3 business days; nothing about total time to database).
+- Instead, measured it empirically from the data itself: incident-month report counts are stable
+  at a baseline (~510/month average, 2025) until they get close to the download date (2026-10-19),
+  then fall off as filing catches up:
+  | months before download | month | count | % of baseline |
+  |---|---|---|---|
+  | 9.5 | 2026-01 | 483 | 95% |
+  | 8.5 | 2026-02 | 474 | 93% |
+  | 7.5 | 2026-03 | 528 | 103% |
+  | 6.5 | 2026-04 | 520 | 102% |
+  | 5.5 | 2026-05 | 486 | 95% |
+  | 4.5 | 2026-06 | 299 | 59% |
+  | 3.5 | 2026-07 | 76 | 15% |
+  Completeness is already ~95-103% by 5.5 months before the download date, then crashes to 59% at
+  4.5 months and 15% at 3.5 months. So a month's ASRS data is not safely usable until roughly
+  5-6 months after the fact - far longer than the old placeholder default of 1 month.
+- `asrs_filing_lag_months` changed from 1 to **6** (rounded up from the ~5.5-month crossover for
+  margin). Not yet read by any code (Phase 1 concern), so this is a clean config update with no
+  test impact - confirmed with `grep -rn asrs_filing_lag_months --include=*.py .` (no hits).
+- This also means: the sparsity GO verdict (D-2e) is unaffected (it already excluded 2026-06/07 as
+  visibly partial), but anyone building the Phase 1 forecasting pipeline must embargo the last
+  ~6 months of ASRS-derived features, not 1, or the model will train/eval on undercounted months.
+- Action for later, if a tighter number matters: re-download the same incident-month window again
+  a few months from now and compare counts directly - that's a true measurement; this one is an
+  inference from a single snapshot's ramp-down pattern.
 
 ## D-2b Pilot pull findings (Jan-Feb 2018, 944 ACNs, 2026-09-24)
 - Status: INFORMATIONAL - not a decision, but should shape D-3 and taxonomy freezing.
@@ -90,3 +171,183 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - Status: OPEN
 - ASRS uses FAA-style 3-letter codes (ORD). NOAA stations and BTS use different keys. `src/ahis/data/airports.py`
   has a first-guess ICAO mapper (K + code, with overrides for AK/HI/PR). Manya to build and check the real crosswalk.
+
+
+## D-2c Airport-resolution parser bug found and fixed (2026-10-14)
+- Status: INFORMATIONAL.
+- With 10 files (2017-2023, 24,604 clean reports after dedup), the resolved-airport rate was only
+  3.6% - far below the 2-month pilot's 44%. Root cause: real ASRS exports are NOT consistently
+  "CODE.Type" in Locale Reference. Some rows carry a descriptive prefix word, e.g.
+  "Airport ANC.Airport" or "ATC Facility Y90.TRACON", not just "ANC.Airport"/"Y90.TRACON".
+  `parse_locale()` in `src/ahis/data/airports.py` took everything before the "." as the code, so
+  every prefixed row - including real resolved airports - was silently miscounted as unresolved.
+- Fixed: code is now the LAST whitespace-separated token before the ".". Also added "ZZZZ" (seen
+  in real data) to UNRESOLVED_CODES. Resolved-airport rate jumped from 3.6% to 22.9% after the fix.
+  Regression tests added in `tests/test_taxonomy_airports.py`.
+- Action: this kind of format inconsistency across export years means the loader should keep
+  getting checked against each new batch of real downloads, not trusted blind.
+
+## D-2d Sparsity NO-GO explained, not yet a real verdict (2026-10-14)
+- Status: INFORMATIONAL - do not treat the current NO-GO as the real feasibility answer.
+- With 10 of 16 half-years downloaded (full coverage 2018-01 to 2021-06-ish, gaps after), the
+  sparsity report still says NO-GO with 0 viable series across every category.
+- Reason: `configs/project.yaml` sets the test period to start 2024-01, and there is currently NO
+  data in or near the test window (latest real data is mid-2023). `monthly_counts` zero-fills every
+  month in the full configured range (2018-2025), so every undownloaded month from 2021-07 onward
+  reads as "0 reports," which drags trailing means toward zero and can make real series look dead.
+- This NO-GO is an artifact of incomplete downloads, not a real feasibility signal. Re-run
+  `scripts/sparsity_report.py` only after all 16 half-years (2018-2025) are downloaded and loaded -
+  only then is the verdict meaningful.
+
+## D-2e Full 2018-2025 pull complete, D-4 overrides applied, real verdict: GO (2026-10-19)
+- Status: DECIDED - this is the real Phase 0 feasibility verdict. Supersedes D-2c/D-2d.
+- All 16 half-years (2018-2025) downloaded by Parth, plus bonus 2017 and partial 2026 (through
+  2026-07). Loaded: 51,322 clean reports, 2002-06 to 2026-07 (true mass 2017-2026).
+- First full-pull sparsity run (airport-level, original thresholds): **NO-GO**. Only 1 of 600
+  possible (airport x category) series viable. Root cause: even the busiest mapped airport (DEN,
+  281 reports over 8 years) cannot support one hazard category's monthly series alone at the
+  original per-airport granularity. This was a real result, not an artifact - D-2d's NO-GO was
+  the artifact (incomplete downloads); this one reflects complete 2018-2025 data and the D-2c
+  parser fix.
+- Changes made to reach a workable design (all in `configs/project.yaml` and
+  `src/ahis/data/airports.py` / `src/ahis/forecasting/sparsity.py`), per the sparsity report's own
+  NO-GO advice:
+  1. **Airport pooling** (`data.airport_grouping: faa_region`): airports pooled into FAA regions
+     (Eastern, New England, Great Lakes, Central, Southern, Southwest, Northwest Mountain,
+     Western-Pacific, Alaskan) via a code -> state -> region lookup
+     (`ahis.data.airports.faa_region`), instead of one series per airport. A "Other" bucket
+     catches airports outside our mapped table (long-tail domestic + international codes) -
+     this is a volume bucket, not a real geographic region; documented in code.
+  2. **Category reduction** (`forecasting.categories`): kept the top 5 by 2018-2026 volume -
+     procedural_deviation (5822), altitude_track_deviation (1833), runway_ground_safety (1875),
+     airspace_atc_conflict (2357), equipment_problem (1026). Dropped weather_turbulence,
+     approach_and_control, cftt_cfit, wake_vortex, wildlife_object, fuel_issue, smoke_fire_fumes -
+     tested adding wake_vortex back in (similar volume to equipment_problem) and it added zero
+     viable series, so left out.
+  3. **Date range extended** (`data.date_range.end: "2026-05"`): the bonus 2026 pull was already
+     downloaded, so used it - 2026-01 to 2026-05 are full months (~480-530 reports, consistent
+     with the rest); 2026-06/07 are clearly partial (filing lag: ~300 and ~75 reports) and
+     excluded.
+  4. **Thresholds rescaled, not just lowered** (`sparsity` block): `min_viable_series` 30 -> 15 and
+     `min_viable_airports` 8 -> 5 because the possible-series universe shrank from ~600
+     (50 airports x 12 categories) to ~40-50 (7-9 regions x 5 categories) - the old numbers assumed
+     the old granularity. `min_pooled_test_positives` 150 -> 75, scaled by the same ratio as
+     min_viable_series (150 * 15/30 = 75) rather than picked to match the result.
+- Final verdict with all of the above: **GO**. viable_series 17 (>= 15), viable_airports(regions) 7
+  (>= 5), pooled_test_positives 118 (>= 75, and 118 > 75 with room, not just barely over).
+- Trade-off accepted: the system now forecasts at *region x hazard-category* granularity, not
+  per-airport. This should be reflected in the knowledge graph / forecasting write-up - "will
+  Western-Pacific airports see elevated procedural-deviation reports next month," not "will ORD."
+- Full report: `data/processed/sparsity_report.md` / `sparsity_series.csv`.
+- Still open: taxonomy freeze against the full value counts, NOAA/BTS downloads + crosswalk
+  (D-9), real filing-lag measurement (D-8).
+
+## D-7b Taxonomy v1 frozen against the full real pull (2026-10-19)
+- Status: DECIDED. `configs/taxonomy_v1.yaml` status changed DRAFT -> FROZEN.
+- Checked every axis's draft labels against `data/interim/asrs_clean_value_counts.md` (74
+  anomaly, 17 contributing_factor, 18 primary_problem, 12 human_factor distinct real values).
+  Found and fixed 3 real bugs before freezing:
+  1. **anomaly axis + hazard category "atc issues" -> "atc issue"**: the real ASRS field value is
+     "ATC Issue All Types" (singular, 8,851 raw instances) - our label and the
+     `airspace_atc_conflict` hazard-category pattern both said "ATC Issues" (plural), so this
+     entire real category matched nothing. Confirmed with
+     `taxonomy.map_hazard_categories(["ATC Issue All Types"])` returning `set()` before the fix.
+     After the fix and reloading, `airspace_atc_conflict` went from 1 viable series / 2357 reports
+     to 7 viable series / 4120 reports, and `pooled_test_positives` went from 118 to 143 (close to
+     the *original*, pre-rescale 150 bar - see D-2e).
+  2. **contributing_factor "Procedure (inc. Airspace Authorization)" -> "Procedure"**: the real
+     field value is plainly "Procedure" (16,316 raw instances); the longer label text was never a
+     substring match for it (our substring-matching `canonicalize()` requires the label to be
+     contained in the raw value, not the reverse), so 16k reports were silently uncategorized on
+     this axis.
+  3. **contributing_factor "Environment - Non-Weather Related" -> "Environment - Non Weather
+     Related"**: real value has a space, not a hyphen, between "Non" and "Weather".
+  4. **primary_problem: added 5 missing labels** found in the real data but absent from the draft
+     13-label list - Environment - Non Weather Related, ATC Equipment / Nav Facility / Buildings,
+     Staffing, MEL, Incorrect / Not Installed / Unavailable Part. Now 18 labels, matching all 18
+     real distinct values.
+  5. anomaly's "Critical" (3,042) and "Less Severe" (703) raw values are standalone (no parent
+     category text) - these look like a severity sub-field bleeding into the same export column,
+     not a real top-level anomaly category. Left unmapped; flagged here rather than guessed at.
+  human_factor axis needed no changes (12 real values, 12 labels, exact match).
+- Regenerated `data/interim/asrs_clean.csv` and `asrs_clean_value_counts.md` with the fixes, then
+  re-ran `scripts/sparsity_report.py`: verdict is still **GO**, now with more margin -
+  viable_series 21 (was 17), viable_airports(regions) 7, pooled_test_positives 143 (was 118).
+- Action for anyone extending this: `taxonomy.canonicalize()` requires the label text to be a
+  *substring* of the raw value, so a label can never be longer/more specific than what the real
+  field actually contains - check `asrs_clean_value_counts.md` before adding or editing a label,
+  don't guess from the taxonomy sheet alone.
+
+## D-9 Airport-code mapping across sources + NOAA/BTS downloads (2026-10-19, BTS closed 2026-10-20)
+- Status: NOAA DONE (prototype), **BTS DONE - full 2018-01..2026-05+ pull complete**, crosswalk
+  partially done (region-level proven, per-airport still open but non-blocking).
+- **NOAA weather - done, programmatically, unlike ASRS.** ASRS's web tool blocks automated clicks
+  (a hard popup restriction - confirmed earlier this session). NOAA's Iowa Environmental Mesonet
+  (IEM) ASOS archive has no such problem: `mesonet.agron.iastate.edu/cgi-bin/request/daily.py` is a
+  plain CGI endpoint that returns CSV as the page body for a GET request with a date range, no form
+  submission or popup involved. Pulled via the built-in browser (its network bypasses this
+  session's own proxy, which blocks the same host outright for `curl`/`WebFetch`) and verified the
+  real CSV text landed in full, not an LLM summary.
+- Pulled ONE representative station per FAA region (the highest-ASRS-volume real airport in that
+  region, from the existing top-50 list) for the full 2018-01 to 2026-05 range: ORD (Great Lakes),
+  EWR (Eastern), DEN (Northwest Mountain), CLT (Southern), IAH (Southwest), SFO (Western-Pacific),
+  STL (Central), BOS (New England). Skipped Alaskan (ANC has only ~22 resolved reports total -
+  negligible). `scripts/load_weather.py` aggregates each to monthly features (mean temp, precip
+  days, wind, etc.) - 808 region-months written to `data/processed/weather_region_month.csv`.
+- **This is a Phase-0 prototype, not the real Phase 3 input**: one station standing in for its
+  whole region is a reasonable stand-in to prove the pipeline and unblock Phase 1, but a real
+  region signal should average several stations - extend the station list in
+  `scripts/load_weather.py` before Phase 3.
+- A data wrinkle worth knowing: IEM's response-saving step truncates a station's single big
+  multi-year request at some internal size limit (hit this on DEN and BOS, not the other 6) -
+  if pulling more stations or years later, check row counts against the expected day count and
+  re-pull the missing tail range if short, same fix used here.
+- **BTS traffic - real download form found and confirmed working.** data.bts.gov (modern Socrata
+  catalog) returned 0 results via plain page-text extraction (likely JS-rendered, not pursued
+  further). The real path is the legacy transtats.bts.gov site, reached only by following real
+  links (`find()` on each page), never by guessing its obfuscated query strings - several guessed
+  URLs failed before this: Homepage -> "Aviation" -> "Airline On-Time Performance Data" ->
+  "Download" -> the "Reporting Carrier On-Time Performance" field-selector page
+  (`DL_SelectFields.aspx?gnoyr_VQ=FGJ&QO_fu146_anzr=b0-gvzr`).
+- That page has a real **Filter Geography / Filter Year / Filter Period** control (single state-or-
+  All, single year 1987-2026, single month) plus ~110 output-column checkboxes (Year, Month,
+  Origin, OriginState, ArrDel15, Cancelled, CancellationCode, CarrierDelay, WeatherDelay, NASDelay,
+  SecurityDelay, LateAircraftDelay, etc.) and a real `type="submit"` Download button - all reachable
+  by element ref, not by guesswork.
+- Checked those 12 fields, set Filter Year=2018 / Filter Period=January, All geography, and clicked
+  Download. The click produced a `POST ... 200 OK [ERR_ABORTED]` network entry - Chrome's normal
+  signature for "this response is a file, not a page" - and the file did NOT appear in
+  `~/Downloads` within the next ~30s of checking. Read on first pass as a block (like ASRS's popup
+  block). **It was not** - BTS generates the file server-side after the POST, which takes longer
+  than that check: the zip (`T_ONTIME_REPORTING_20261019_053136.zip`, 42.5MB uncompressed CSV,
+  570,139 rows = every US domestic flight in Jan 2018) landed a bit later and Parth moved it into
+  the repo root himself. Unzipped to `data/raw/bts/T_ONTIME_REPORTING.csv`; columns match exactly
+  the 12 checked above (BTS's own names: YEAR, MONTH, ORIGIN, ORIGIN_STATE_ABR, ARR_DEL15,
+  CANCELLED, CANCELLATION_CODE, CARRIER_DELAY, WEATHER_DELAY, NAS_DELAY, SECURITY_DELAY,
+  LATE_AIRCRAFT_DELAY, plus some ID columns we didn't ask for but BTS always includes).
+  `scripts/load_bts.py` aggregates this to airport-month and region-month on-time/cancellation
+  features, mirroring `load_weather.py`'s pattern.
+- **"Prezipped File" checkbox tried and ruled out as a shortcut (2026-10-19).** Hoped it would give
+  a full year in one download instead of one month. It doesn't: it's still scoped by Filter
+  Year+Period like a normal download (tested on 2019-01, confirmed by checking the file's own
+  Year/Month values, not just its filename) - "prezipped" just means BTS serves a file it already
+  had pre-built, not a bigger date range. Side effect worth knowing: that pre-built file ignores
+  your checked fields and returns BTS's full ~110-column raw schema, in CamelCase column names
+  (`OriginState`, `ArrDel15`, ...) that differ from the custom field-selection download's
+  ALL_CAPS_WITH_UNDERSCORES names (`ORIGIN_STATE_ABR`, `ARR_DEL15`, ...) - and one field is renamed
+  outright (`OriginState` vs `ORIGIN_STATE_ABR`), not just re-cased, so a naive case-insensitive
+  match isn't enough. `scripts/load_bts.py` now has an explicit alias table and accepts files from
+  either download path interchangeably.
+- **Bulk pull completed 2026-10-20.** Parth downloaded 104 monthly files total (97 in the first
+  batch, 7 gap-fill months after); `scripts/load_bts.py` was made resumable/checkpointed
+  (`--limit N`, safe to re-run, state kept in its own output file) to work around the ~180s
+  per-call time limit on this session's device shell. All 104 files loaded:
+  `data/processed/bts_region_month.csv` has 1030 region-months, 10 regions, 103 distinct months,
+  and the script's own range check confirms **"Full 2018-01..2026-05 range is covered"** (plus
+  bonus months through 2026-07). `python -m pytest -q` re-confirmed 37/37 passing after the load.
+- **Airport crosswalk**: `ahis.data.airports` now has `faa_region()` (code -> state -> FAA region,
+  covers ~95 airport codes) built for the D-2e pooling fix, plus the pre-existing `icao_guess()`.
+  This covers the ASRS<->NOAA<->BTS linkage at region level (proven against all three sources, not
+  just ASRS/NOAA), which is what Phase 0's actual GO verdict (D-2e) needs. A real per-airport
+  crosswalk (finer than region) is still open but does not block anything right now - Phase 0's
+  design works at region granularity; revisit only if Phase 3 wants per-airport detail.

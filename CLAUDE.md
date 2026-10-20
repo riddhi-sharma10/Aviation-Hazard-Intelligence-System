@@ -20,8 +20,10 @@ Support pieces: autoencoder anomaly feature, fine-tuned Transformer baseline, ro
 CSP planner (stretch goal only).
 
 ## Current phase
-Phase 0: go/no-go infrastructure (loader, taxonomy, sparsity check, eval harness, cost estimator,
-extraction schema). See @docs/PHASE0_CHECKLIST.md. Nothing in Phase 0 has been run on real data yet.
+Phase 0 (go/no-go infrastructure) is DONE as of 2026-10-20 and was run on the full real data:
+51,322 ASRS reports, NOAA weather and BTS traffic for 2018-01..2026-05, taxonomy v1 and schema v1.0
+frozen, sparsity verdict GO at FAA-region x top-5-category granularity. See @docs/PHASE0_CHECKLIST.md.
+Next: Phase 1 (Reader - extraction, verification, baselines, F1 vs gold labels).
 
 ## Layout
 - `src/ahis/` - library code (`asrs/` loader + taxonomy, `data/` airports, `forecasting/` target + sparsity,

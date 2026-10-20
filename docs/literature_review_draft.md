@@ -14,11 +14,13 @@ Wording rule: "we found no...", never "nobody has...".
   + verification. Cite directly; our verification pass is not new in kind.
 - UMD work on LLM summarization of ASRS incidents.
 - "Retrieval-Augmented Generation-aided causal identification of aviation accidents: A large language model
-  methodology" (Ren, Zhang, Jia, Zhang - Expert Systems with Applications / ScienceDirect, also on SSRN) -
-  STILL UNVERIFIED as of 2026-10-13: SSRN and ScienceDirect both blocked automated fetch (robots/paywall) on a
-  second attempt. Title confirms RAG + causal identification + aviation accidents, which is close enough to our
-  Reader layer that it needs a human to open the PDF (SSRN link requires sign-in or a library proxy) before we
-  write any sentence claiming this gap is open. Do not cite its findings until read.
+  methodology" (Ren, Zhang, Jia, Zhang - Expert Systems with Applications / ScienceDirect, also on SSRN).
+  VERIFIED 2026-10-19 via the SSRN abstract page (papers.ssrn.com/sol3/papers.cfm?abstract_id=5017022;
+  ScienceDirect stayed paywalled). The paper's own method is named **RACI** (Retrieval-Augmented Causal
+  Identification): SBERT retriever + adversarial training + Qwen2-7b generator, with a noise-filtering
+  mechanism; mAP 0.815, mNDCG 0.761 on "real-world reports" (source/count not given in the abstract).
+  Confirmed: retrospective cause identification only - no forecasting, no structured weather/traffic fusion,
+  text-only. Does not narrow our novelty claim (fusion + forecasting remains unaddressed by this paper).
 
 ## 2. Closest prior art to check before any novelty sentence
 - Zhang & Mahadevan (2019) - fuses text and structured data at the event level. Our target is airport-month forecasting;
@@ -33,7 +35,8 @@ Wording rule: "we found no...", never "nobody has...".
   on scenario generation, does not forecast."
 - AI4AirSafe and arXiv 2604.13101 ("Building Trust in the Skies") - aviation knowledge graphs with LLMs.
 - arXiv 2608.18017 - prior-guided LLM explanation of flight safety events (structured flight parameters, single events, explanation not forecasting).
-- Still to read (D-7): RACI, the "96.2% incident + weather" paper, SafeAeroBERT, the ASO link.
+- D-7 closed 2026-10-19: RACI = the Ren/Zhang/Jia paper above, not a separate item (see section 1). The
+  other three items were not real literature-review entries - see docs/decisions.md D-7.
 
 ## 3. Knowledge graphs for aviation causal analysis
 - ScienceDirect 2026: BERTopic + GPT-4o KG on ATSB reports; descriptive, states it is not predictive.
@@ -77,3 +80,7 @@ Wording rule: "we found no...", never "nobody has...".
   predictor. The Ren/Zhang/Jia RAG-causal-identification paper remains unread (SSRN/ScienceDirect blocked
   automated access twice); someone on the team needs to open it manually before the related-work section is
   finalized.
+- 2026-10-19: Verified the Ren/Zhang/Jia paper via its SSRN abstract page (full PDF still paywalled, but the
+  abstract was enough to confirm no forecasting/fusion). D-7 prior-art backlog closed - see docs/decisions.md
+  D-7 for a correction: three other "unread" items ("96.2%", SafeAeroBERT, "ASO link") in an earlier version of
+  this log were not real items in this project's literature review and have been dropped.

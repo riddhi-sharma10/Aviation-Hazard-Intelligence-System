@@ -28,7 +28,9 @@ def test_canonicalize_axes():
     assert taxonomy.canonicalize("anomaly", ["Deviation / Discrepancy - Procedural Clearance"]) == {"Deviation / Discrepancy - Procedural"}
     assert taxonomy.canonicalize("anomaly", ["Flight Deck/Cabin/Aircraft Event Other / Unknown"]) == {"Flight Deck/Cabin/Aircraft Event"}
     assert taxonomy.canonicalize("human_factor", ["Fatigue", "Human-Machine Interface", "nonsense"]) == {"Fatigue", "Human-Machine Interface"}
-    assert taxonomy.canonicalize("contributing_factor", ["Procedure (inc. Airspace Authorization)"]) == {"Procedure (inc. Airspace Authorization)"}
+    # Real field value is just "Procedure" (confirmed 2026-10-19 on the full pull) - the old
+    # "(inc. Airspace Authorization)" suffix never matched any real report.
+    assert taxonomy.canonicalize("contributing_factor", ["Procedure"]) == {"Procedure"}
     assert taxonomy.canonicalize("primary_problem", ["Human Factors"]) == {"Human Factors"}
 
 
@@ -49,6 +51,22 @@ def test_parse_locale_and_resolution():
     assert not airports.is_airport_resolved("ZZZ", "Airport")
     assert not airports.is_airport_resolved("ZKC", "Artcc")
     assert not airports.is_airport_resolved("", "")
+
+
+def test_parse_locale_handles_descriptive_prefix():
+    """Real ASRS exports are NOT consistently 'CODE.Type' - confirmed 2026-10-14 on a real
+    2017-2021 multi-year pull. Some rows prefix the code with a descriptive word, e.g.
+    'Airport ANC.Airport' or 'ATC Facility Y90.TRACON'. The code is the last whitespace-separated
+    token before the '.', not everything before it - this bug silently misclassified real resolved
+    airports as unresolved and wrecked the sparsity numbers."""
+    assert airports.parse_locale("Airport ANC.Airport") == ("ANC", "Airport")
+    assert airports.parse_locale("ATC Facility Y90.TRACON") == ("Y90", "Tracon")
+    assert airports.parse_locale("ATC Facility ZDC.ARTCC") == ("ZDC", "Artcc")
+    assert airports.is_airport_resolved("ANC", "Airport")
+    assert airports.parse_locale("Airport ZZZ.Airport") == ("ZZZ", "Airport")
+    assert not airports.is_airport_resolved("ZZZ", "Airport")
+    assert airports.parse_locale("ZZZZ.Airport") == ("ZZZZ", "Airport")
+    assert not airports.is_airport_resolved("ZZZZ", "Airport")
 
 
 def test_icao_guess():

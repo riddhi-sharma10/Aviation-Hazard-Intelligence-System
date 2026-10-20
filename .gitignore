@@ -22,6 +22,10 @@ data/interim/*
 data/processed/*
 !data/processed/.gitkeep
 
+# Stray downloaded archives (e.g. a BTS zip left in the repo root instead of data/raw/) - these are
+# large and the same mistake has happened once already; never let one slip into a commit.
+*.zip
+
 # OS / editor
 .DS_Store
 .vscode/

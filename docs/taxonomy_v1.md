@@ -1,4 +1,4 @@
-# Taxonomy v1 (draft)
+# Taxonomy v1 (FROZEN 2026-10-19 - see docs/decisions.md D-7b)
 
 The machine-readable version is `configs/taxonomy_v1.yaml`. That file is the source of truth; this page explains it.
 
@@ -10,7 +10,7 @@ the analysts' labels (gold labels, decision D-2).
 |---|---|---|
 | anomaly | Events > Anomaly (main category) | 15 |
 | contributing_factor | Assessments > Contributing Factors / Situations | 17 |
-| primary_problem | Assessments > Primary Problem | 13 |
+| primary_problem | Assessments > Primary Problem | 18 |
 | human_factor | Human Factors | 12 |
 
 ## Matching real values to labels

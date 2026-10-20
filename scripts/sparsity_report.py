@@ -38,11 +38,13 @@ def main() -> None:
 
     df = loader.read_clean(resolve(a.clean))
     synthetic = df["narrative"].str.startswith("SYNTHETIC REPORT").any()
-    cats = taxonomy.hazard_category_names()
+    cats = cfg["forecasting"].get("categories") or taxonomy.hazard_category_names()
     start, end = cfg["data"]["date_range"]["start"], cfg["data"]["date_range"]["end"]
     airports = cfg["data"]["airports"] or None
+    group_by_region = cfg["data"].get("airport_grouping") == "faa_region"
 
-    wide = sp.monthly_counts(df, cats, start, end, airports=airports, top_n=cfg["data"]["top_n_airports"])
+    wide = sp.monthly_counts(df, cats, start, end, airports=airports,
+                              top_n=cfg["data"]["top_n_airports"], group_by_region=group_by_region)
     test_start = str(pd.Period(cfg["splits"]["val_end"], "M") + 1)
     summary = sp.series_summary(wide, cfg["forecasting"]["target"], test_start)
     res = sp.evaluate_feasibility(summary, cfg["sparsity"])
@@ -57,8 +59,11 @@ def main() -> None:
     L = ["# Phase 0 sparsity report", ""]
     if synthetic:
         L += ["> **SYNTHETIC DATA. The verdict below is meaningless.** This only proves the code runs.", ""]
+    airport_desc = ("pooled into FAA regions" if group_by_region
+                    else "explicit list" if airports
+                    else "top " + str(cfg["data"]["top_n_airports"]) + " by report count")
     L += [f"Date range: {start} to {end}. Test period starts {test_start}. "
-          f"Airports: {'explicit list' if airports else 'top ' + str(cfg['data']['top_n_airports']) + ' by report count'}.", "",
+          f"Airports: {airport_desc}.", "",
           "## Coverage", "",
           f"- Reports in range: {cov['reports']:,}",
           f"- With a resolved airport: {cov['airport_resolved']:,} ({cov['airport_resolved_share']:.1%})",

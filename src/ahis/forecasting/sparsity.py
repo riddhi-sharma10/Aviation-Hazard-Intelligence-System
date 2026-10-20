@@ -14,14 +14,19 @@ from .target import complete_month_grid, elevated_flags
 
 
 def monthly_counts(df: pd.DataFrame, categories: list[str], start: str, end: str,
-                   airports: list[str] | None = None, top_n: int | None = 50) -> pd.DataFrame:
+                   airports: list[str] | None = None, top_n: int | None = 50,
+                   group_by_region: bool = False) -> pd.DataFrame:
     """Wide table: rows = months, columns = MultiIndex (airport, category), values = report counts.
 
     Only reports with a resolved airport are used. A report counts toward every hazard category
-    it maps to.
+    it maps to. group_by_region=True pools airports into FAA regions (D-4 override, 2026-10-19)
+    instead of keeping one series per airport - see airports.faa_region.
     """
     d = df[df["airport_resolved"] & (df["month"] >= start) & (df["month"] <= end)].copy()
-    if airports:
+    if group_by_region:
+        from ..data import airports as _airports
+        d["airport"] = d["airport"].map(_airports.faa_region)
+    elif airports:
         d = d[d["airport"].isin(airports)]
     elif top_n:
         keep = d["airport"].value_counts().head(top_n).index
