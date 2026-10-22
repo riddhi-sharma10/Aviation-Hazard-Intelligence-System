@@ -351,3 +351,164 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   just ASRS/NOAA), which is what Phase 0's actual GO verdict (D-2e) needs. A real per-airport
   crosswalk (finer than region) is still open but does not block anything right now - Phase 0's
   design works at region granularity; revisit only if Phase 3 wants per-airport detail.
+
+## D-10 Phase 1 evaluation splits and locked report sets (2026-10-20)
+- Status: DECIDED (2026-10-20, Parth).
+- Splits reuse `configs/project.yaml` `splits` (same boundaries as forecasting, so nothing in Phase 1
+  touches the forecasting test period except the held-out eval set):
+  | split | months | reports | used for |
+  |---|---|---|---|
+  | train | <= 2022-12 | 32,308 | TF-IDF training, keyword-rule label order, few-shot examples |
+  | val | 2023-01..2023-12 | 4,591 | TF-IDF threshold tuning; the 200-report **dev set** is drawn from here |
+  | test | 2024-01..2026-05 | 14,045 | the 500-report **eval set** is drawn from here |
+- Dev and eval sets drawn with seed 42 by `scripts/make_eval_sets.py` and committed as ACN lists in
+  `configs/eval_sets/` so every teammate scores the same reports. Eval spans 2024 (195), 2025 (219),
+  2026 (86) reports, which also allows a 2024-vs-2026 contamination check (ASRS is public text).
+- Rules: prompts are iterated on dev only; `scripts/run_extraction.py` refuses `--set eval` without
+  `--prompts-frozen`; the verification threshold is chosen on dev and reused on eval. Re-drawing the
+  sets needs a new entry here.
+- Reports with an empty narrative are excluded; 2026-06/07 (partial, D-8) are excluded from test.
+
+## D-11 Extraction input, prompt variants and API constraints (2026-10-20)
+- Status: DECIDED (2026-10-20, Parth).
+- The model sees the narrative only (all reporters' narratives joined). Never the synopsis (written
+  by ASRS analysts, so it leaks the gold codes) and never the ACN. Callbacks are already excluded by
+  the loader.
+- Three variants, `prompt_id = <variant>_v<PROMPT_VERSION>`: `zero_shot`, `few_shot` (6 train-split
+  examples, narratives cut to 200 words), `structured` (JSON schema with a per-axis label enum, so
+  out-of-taxonomy labels cannot be produced). Verification is a second call per report; its score
+  threshold is swept on dev. A model-free **evidence grounding** check (does the quoted evidence
+  actually occur in the narrative?) is logged for every factor, because self-judgment verification
+  by the same model is known to be weak (AACKG prior art).
+- `scripts/run_extraction_pilot.py` was replaced by `scripts/run_extraction.py` +
+  `src/ahis/reader/llm.py`. The old script would have failed on the Anthropic provider: it sent
+  `temperature: 0` (Claude Haiku 5.5 returns a 400 for non-default sampling parameters) and read
+  `content[0].text` (Haiku 5.5 thinks by default, so the first block can be a thinking block). It
+  also merged the four axes into one label set when scoring, so a label that exists on two axes
+  ("Human Factors", "Aircraft", "Procedure", ...) could be counted correct on the wrong axis.
+- Anthropic calls use the official `anthropic` SDK with `output_config.effort = "low"`, JSON-schema
+  structured output for the structured variant and for verification, and prompt caching on the
+  static system prompt. Gemini (free tier) stays available for dev iteration.
+
+## D-5b No money spent on LLM calls - Gemini free tier is the default (2026-10-20)
+- Status: DECIDED (2026-10-20, Parth): the team will not pay for API usage.
+- `llm.provider` is now `gemini` (Google AI Studio free tier, no billing account). Claude Haiku 5.5
+  stays wired up (`--provider anthropic`) but is not used. All Phase 1 LLM results will therefore be
+  Gemini results; the write-up must name the model actually used, not D-5's original choice.
+- Free-tier quotas are per minute and per day. A 429 now stops the run cleanly and a re-run resumes
+  it, so large runs simply spread over several days. Check the current free-tier limits on AI
+  Studio before planning; they change.
+- Cost becomes calendar time: dev (200 reports x 3 variants x 2 calls = ~1,200 calls), eval
+  (~3,000 calls), production (~17,700 calls with verification). If dev shows verification does not
+  improve F1, dropping it halves the production run.
+
+## D-12 Scope of the production extraction run (2026-10-20)
+- Status: PROPOSED - needs team sign-off before the run.
+- Model B (Phase 3) can only use reports with a resolved airport, and only 8,864 of the 45,725
+  in-range reports have one (19.4%, `data/processed/sparsity_report.md`). Extracting just those
+  costs roughly Rs 430 with Haiku 5.5 and verification, versus ~Rs 2,495 for all 51,322 reports.
+  Under D-5b (free tier only) the cost is quota time instead: ~17,700 calls with verification.
+- Proposal: production run = the 8,864 resolved-airport reports with the winning variant. Extend to
+  the rest only if Phase 2 (knowledge graph) or Phase 5 (assistant) needs wider coverage.
+
+## D-13 Baseline results on the eval set (2026-10-20)
+- Status: INFORMATIONAL - measured. Full table: `docs/results/phase1_f1_table.md`.
+- Micro F1 on the 500-report eval set (95% bootstrap CI):
+  | axis | prevalence | keyword rules | TF-IDF + logreg |
+  |---|---|---|---|
+  | anomaly | 0.456 | 0.495 | **0.760** [0.743, 0.777] |
+  | contributing_factor | 0.533 | 0.359 | **0.685** [0.663, 0.708] |
+  | primary_problem (= accuracy) | 0.336 | 0.284 | **0.692** [0.652, 0.730] |
+  | human_factor | 0.399 | 0.284 | **0.530** [0.503, 0.557] |
+- TF-IDF beats both other baselines on every axis (paired bootstrap, p < 0.003 on micro and macro).
+- Hand-written keyword rules lose to "always predict the most common labels" on contributing_factor,
+  primary_problem and human_factor (micro F1). Reported as-is: the rules were written once, before the
+  eval set was scored, and are not being re-tuned now that eval numbers exist.
+- This sets the bar for the LLM: it needs to beat TF-IDF (a supervised model trained on 32k
+  analyst-coded reports), not just the prevalence floor. If it does not, that is a valid result.
+
+## D-5c Extraction runs on Parth's Claude Pro subscription via Claude Code headless mode (2026-10-20)
+- Status: DECIDED (2026-10-20, Parth). Supersedes D-5b's Gemini default for the Phase 1 runs.
+- Why: the Gemini free tier allows only 20 requests/day on its Flash models and 500/day on Flash
+  Lite (AI Studio rate-limit page, checked 2026-10-20), i.e. weeks for dev + eval and months for
+  production. Parth already pays for Claude Pro, which includes Claude Code; its headless mode
+  (`claude -p`) is an official feature that uses the subscription login, so no extra money is spent.
+- How (`--provider claude_code`, `src/ahis/reader/llm.py`): 25 narratives per call, tagged with
+  local ids (never ACNs), the reply validated against a JSON schema; up to 5 calls in parallel; the
+  CLI runs in an empty temp directory with no tools, no MCP servers, no user settings, no skills.
+  Those isolation flags cut the hidden context per call from ~115k to ~7k tokens (measured).
+- Model: the `sonnet` alias, which resolves to `claude-sonnet-4-6` on the installed CLI (2.1.144);
+  every record stores the resolved model id. Effort `low`.
+- Batching is a methodological choice, not just a speed-up: the model sees 25 reports at once. The
+  prompt_id records the batch size (`<variant>_v1_batch25`), and the write-up must say so.
+- First 25-report dev check: 0 out-of-taxonomy labels, 0 schema errors, evidence grounding mean
+  0.92 (2.2% of quotes < 0.5), about $0.02 of API-equivalent usage per report (not charged).
+- Limits: Pro usage windows cap throughput. Dev + eval (~2,100 report-extractions) fit in a few
+  sessions; the 8,864-report production run (~$175 API-equivalent) will span several days. The
+  runner stops cleanly on a usage-limit error and resumes on re-run.
+
+## D-14 Dev results for prompt v1, and prompt v2 (2026-10-20)
+- Status: DECIDED (dev-set tuning; the eval set has not been touched by any LLM run).
+- v1 on the 200 dev reports, `claude-sonnet-4-6` via Claude Pro, batches of 25. Micro F1:
+  | axis | structured | zero_shot | few_shot | TF-IDF |
+  |---|---|---|---|---|
+  | anomaly | 0.564 | 0.613 | 0.667 | **0.812** |
+  | contributing_factor | 0.588 | 0.615 | 0.595 | **0.725** |
+  | primary_problem | 0.595 | 0.600 | 0.595 | 0.640 (diff vs LLM not significant) |
+  | human_factor | 0.397 | 0.419 | 0.447 | **0.499** |
+- Diagnosis: the LLM is precise (0.93-0.97 on the large labels) but under-labels: 5.7 labels per
+  report vs 7.7 from ASRS analysts. It misses labels analysts apply by convention, e.g. "Deviation /
+  Discrepancy - Procedural" (on 74% of dev reports; LLM recall 0.37 vs TF-IDF 0.97), "Procedure"
+  (0.20), "Troubleshooting" (0.17), "Time Pressure" (0). TF-IDF learned these conventions from 32k
+  coded reports; the LLM only had the label names.
+- Verification (threshold 0.5) changed micro F1 by at most +/-0.01: it filters almost nothing,
+  because the model rarely asserts unsupported labels. Evidence grounding was 0.97.
+- Few-shot beat zero-shot on anomaly (+0.054) and human_factor (+0.027), p < 0.04; structured was
+  the weakest variant and adds nothing here (the claude_code path validates every reply against a
+  schema anyway, and invented labels were 1 in ~3,200). Structured is dropped from further runs.
+- Prompt v2 (`PROMPT_VERSION = 2`, `LABEL_GUIDE` in `src/ahis/reader/llm.py`): one-line label
+  definitions matching ASRS coding practice + an instruction to label inclusively. Run directories
+  and system names now carry the prompt version (`<variant>_v<N>`), so v1 and v2 results never mix.
+- v2 dev runs use `--no-verify` (verification showed no effect on v1; halves the usage).
+
+## D-15 No further LLM usage; the LLM work so far is the complete LLM experiment (2026-10-20)
+- Status: DECIDED (2026-10-20, Parth). Supersedes the remaining LLM steps of D-5c, D-12 and D-14.
+- Rule: no more Claude usage, API credits or paid calls for this project. Nothing that needs them
+  gets planned.
+- Why this is enough:
+  - For the project's results the LLM is not needed: TF-IDF beats every LLM variant on every axis
+    on the dev set (D-14), so all bulk labelling (knowledge graph, Model B signal) uses trained
+    models, which are free and label the whole corpus in seconds.
+  - For the course's "Large Language Models" module, the existing runs are a complete experiment:
+    3 prompt styles (zero-shot, few-shot, structured) + verification pass, `claude-sonnet-4-6`,
+    scored against ASRS gold labels on the 200-report dev set, beside the baselines, with paired
+    bootstrap tests (`docs/results/phase1_dev_f1_table.md`).
+- Why the dev-set LLM numbers are a fair test: the v1 prompts were written before any LLM result
+  was seen, and nothing was tuned on those 200 reports for v1. The report must still say plainly
+  that the LLM comparison uses the 200-report dev set (all systems on the same reports) and that
+  the LLM was not run on the 500-report eval set.
+- Prompt v2 (D-14) was drafted from the dev error analysis but never run; `PROMPT_VERSION` is back
+  to 1 so the code matches the only runs that exist. Report v2 as "the obvious next step: give the
+  model ASRS's coding conventions", not as a result.
+- Consequences:
+  - Research question wording: Model B uses the **text-classifier-extracted** narrative signal,
+    not an LLM signal. B vs A+ is unchanged as the deciding test.
+  - Phase 2 knowledge graph: built from classifier labels (TF-IDF now, the fine-tuned Transformer
+    if it is better), with classifier probabilities as edge confidence, instead of LLM
+    verification scores.
+  - Phase 5 assistant: must work without paid LLM calls (retrieval + templated answers, or a free
+    local model via Ollama, which uses no account or credits). Decide in Phase 5.
+- The LLM code (`src/ahis/reader/llm.py`, `scripts/run_extraction.py`) stays in the repo so the
+  experiment is reproducible, but no further runs are planned.
+
+## D-16 DistilBERT result: a near tie with TF-IDF (2026-10-22)
+- Status: DECIDED as default (2026-10-22): TF-IDF is the Phase 2-3 reader unless Parth objects.
+- DistilBERT (full train split, 2 epochs, Colab T4) vs TF-IDF on the 500-report eval set, micro F1:
+  anomaly 0.722 vs 0.760 (TF-IDF better), contributing_factor 0.692 vs 0.685, primary_problem 0.720 vs 0.692,
+  human_factor 0.498 vs 0.530 (TF-IDF better). Most CIs overlap; macro F1 is higher for TF-IDF on 3 of 4 axes.
+- Reading: the Transformer did not clearly beat the cheap baseline. TF-IDF is faster, needs no GPU, and is
+  at least as good on the axes that matter for the graph, so it is the default reader unless the paired
+  test says otherwise.
+- Paired bootstrap on eval (DistilBERT minus TF-IDF, micro F1): anomaly -0.038 (p<0.001), contributing_factor
+  +0.007 (p=0.42), primary_problem +0.028 (p=0.09), human_factor -0.032 (p=0.008). TF-IDF is significantly
+  better on 2 axes, tied on 2; DistilBERT is never significantly better.

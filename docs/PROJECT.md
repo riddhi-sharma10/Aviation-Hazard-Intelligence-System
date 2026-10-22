@@ -4,6 +4,12 @@ Condensed brief so Claude Code and teammates share one description. The full v2 
 (https://docs.google.com/document/d/1oWOOrvuFAD3hZd5oFa1XejTji8-Chsdv3rwJzMwTIR8/edit). If you export that doc as Markdown
 and drop it here, it can replace this file.
 
+> **Update 2026-10-21 (D-15, zero-expense rule):** the project spends no money, API credits or subscription
+> usage. The LLM extraction below was run once as an experiment on 200 dev reports (it covers the course's
+> LLM module); a free TF-IDF classifier beat it, so bulk labelling, the graph, Model B's signal and the
+> assistant all use free trained or local models. Where this brief says "LLM", read "best free reader"
+> for everything after Phase 1. Current plan: `docs/ROADMAP.md` (v3).
+
 ## Problem
 Aviation safety reports (NASA ASRS) contain rich causal detail in free text, but current forecasting work uses only structured
 data (weather, traffic, schedules). Question: **does the information an LLM extracts from report text help predict

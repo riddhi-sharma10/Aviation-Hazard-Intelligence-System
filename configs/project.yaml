@@ -84,9 +84,16 @@ splits:
   val_end: "2023-12"                   # test = every month after val_end
 
 extraction:
-  # Held-out evaluation set for the gold-label comparison (Phase 1).
+  # Held-out evaluation set for the gold-label comparison (Phase 1). D-10 (2026-10-20): drawn from
+  # the TEST split only (months after splits.val_end), never used for tuning anything.
   eval_set_size: 500
+  # D-10: prompt iteration happens on this dev set, drawn from the VAL split (2023).
+  dev_set_size: 200
   random_seed: 42
+  # Locked ACN lists, committed so the whole team scores against the same reports.
+  sets_dir: configs/eval_sets
+  # Where predictions and score tables go (gitignored, regenerable).
+  out_dir: data/processed/reader
 
 llm:
   # D-5: PROPOSED (2026-10-13), needs team sign-off in docs/decisions.md.
@@ -94,8 +101,13 @@ llm:
   # for structured JSON extraction from short narratives. The >100K-token-prompt tier is
   # priced higher; our per-report prompts are far under that. Re-check
   # platform.claude.com/docs/en/about-claude/pricing before any full run; prices change.
-  provider: anthropic
-  model: claude-haiku-5-5
+  # D-5b/D-5c (2026-10-20): the team spends no money on this project. Extraction runs on Parth's
+  # Claude Pro subscription through Claude Code's headless mode (`claude_code`, batched). The free
+  # Gemini Flash Lite tier (--provider gemini, 500 req/day) is the fallback. Prices below are kept
+  # only so the Haiku cost comparison in docs/decisions.md stays reproducible; nothing is charged.
+  # D-15 (2026-10-20): no further LLM runs - the dev-set LLM experiment is complete.
+  provider: claude_code
+  model: sonnet   # resolves to claude-sonnet-4-6 on CLI 2.1.144; records store the resolved id
   price_input_usd_per_mtok: 0.10
   price_output_usd_per_mtok: 0.50
   usd_inr: 95.0

@@ -23,15 +23,17 @@ CSP planner (stretch goal only).
 Phase 0 (go/no-go infrastructure) is DONE as of 2026-10-20 and was run on the full real data:
 51,322 ASRS reports, NOAA weather and BTS traffic for 2018-01..2026-05, taxonomy v1 and schema v1.0
 frozen, sparsity verdict GO at FAA-region x top-5-category granularity. See @docs/PHASE0_CHECKLIST.md.
-Next: Phase 1 (Reader - extraction, verification, baselines, F1 vs gold labels).
+Phase 1 (Reader) is DONE as of 2026-10-22 except one optional item (human ceiling estimate); best free reader = TF-IDF (D-16). See
+@docs/PHASE1_CHECKLIST.md. Eval sets are locked in `configs/eval_sets/`; never tune on eval_acns.txt.
 
 ## Layout
 - `src/ahis/` - library code (`asrs/` loader + taxonomy, `data/` airports, `forecasting/` target + sparsity,
-  `eval/` metrics + splits, `costs.py`, `schema.py`)
+  `eval/` metrics + splits, `reader/` Phase 1 extraction + baselines + scoring, `costs.py`, `schema.py`)
 - `configs/project.yaml` - every tunable. Proposed values are tagged with decision IDs (D-x).
-- `configs/taxonomy_v1.yaml` - DRAFT label sets. Freeze after checking real value counts.
-- `schemas/` - extraction record JSON Schema (v1.0, freeze by Oct 14)
-- `scripts/` - CLIs: `load_asrs.py`, `sparsity_report.py`, `estimate_cost.py`, `validate_records.py`,
+- `configs/taxonomy_v1.yaml` - FROZEN label sets (D-7b). `configs/eval_sets/` - locked Phase 1 ACN lists (D-10).
+- `schemas/` - extraction record JSON Schema (v1.0, FROZEN)
+- `scripts/` - CLIs: `load_asrs.py`, `load_weather.py`, `load_bts.py`, `sparsity_report.py`, `estimate_cost.py`,
+  `make_eval_sets.py`, `run_baselines.py`, `run_extraction.py`, `run_transformer.py`, `error_sample.py`, `ceiling.py`, `score_reader.py`, `validate_records.py`,
   `make_synthetic_asrs.py`
 - `data/` - gitignored except `.gitkeep`. Never commit raw ASRS/NOAA/BTS downloads or API keys.
 - `tests/` - `python -m pytest -q` must pass before any commit
@@ -52,6 +54,11 @@ python scripts/estimate_cost.py --price-in <usd/Mtok> --price-out <usd/Mtok> --u
 - **Targets use past data only** (D-4): elevated iff count_t > mean(t-12..t-1) + 1 SD of the same window.
 - **Never report numbers from synthetic data.** Synthetic files and ACNs starting with 9 are for testing code.
 - **Few-shot examples come from the train split only.** Gold labels for evaluation never enter prompts.
+- **No more LLM usage or API credits (D-15).** Bulk labelling uses free trained models. Never plan paid or
+  subscription-usage calls.
+- **LLM input is the narrative only** - never the ASRS synopsis (analyst-written, leaks the codes) or the ACN.
+- **Claude Haiku 5.5 rejects `temperature`** (non-default sampling params return 400) and may return thinking
+  blocks first - read content blocks by type. Use the `anthropic` SDK, as `src/ahis/reader/llm.py` does.
 - **Wording for novelty:** say "we found no...", never "nobody has...". Cite prior art honestly:
   Zhang & Mahadevan 2019 (text + structured fusion), AACKG (self-judgment verification),
   AI4AirSafe, arXiv 2604.13101 (aviation KGs with LLMs), arXiv 2608.04697 (HaGen, scenario generation).

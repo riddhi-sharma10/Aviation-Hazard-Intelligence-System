@@ -30,3 +30,4 @@ data/processed/*
 .DS_Store
 .vscode/
 .idea/
+colab/

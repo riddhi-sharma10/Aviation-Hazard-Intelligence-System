@@ -12,12 +12,12 @@ Start with `CLAUDE.md` (rules and repo layout), `docs/PROJECT.md` (the full idea
 non-obvious choice (why this model, why this threshold, why this date range) is written down
 there with a reason, not just a value.
 
-## Status: Phase 0 complete (2026-10-20)
+## Status: Phase 0 complete (2026-10-20), Phase 1 in progress
 
 | Phase | What it covers | Status |
 |---|---|---|
 | **0 - Foundations & go/no-go** | Data downloads, loader, taxonomy freeze, sparsity verdict, LLM pick | **Done** |
-| 1 - Reader | Full-scale extraction, verification, baselines, F1 vs gold labels | Not started |
+| 1 - Reader | Full-scale extraction, verification, baselines, F1 vs gold labels | **In progress** - baselines + LLM experiment done; Transformer next |
 | 2 - Knowledge graph & Transformer | Graph + A*/Dijkstra/BFS, small fine-tuned Transformer | Not started |
 | 3 - Predictor | Model A / A+ / B, rolling-origin backtest, B vs A+ | Not started |
 | 4 - Supporting modules | Autoencoder feature, robustness audit | Not started |
@@ -26,8 +26,9 @@ there with a reason, not just a value.
 | 7 - Integration | End-to-end demo + write-up | Not started |
 | 8 - Final polish | Demo rehearsal, source-check every number | Not started |
 
-Full phase detail: `docs/ROADMAP.md`. Phase 0 checklist with what's actually ticked:
-`docs/PHASE0_CHECKLIST.md`.
+Full phase detail: `docs/ROADMAP.md`. Checklists with what's actually ticked:
+`docs/PHASE0_CHECKLIST.md`, `docs/PHASE1_CHECKLIST.md`. Phase 1 results so far:
+`docs/results/phase1_f1_table.md`.
 
 **What Phase 0 delivered, concretely:**
 - 51,322 clean ASRS reports loaded (2017-2026), taxonomy v1 **frozen** against real value counts
@@ -43,7 +44,6 @@ Full phase detail: `docs/ROADMAP.md`. Phase 0 checklist with what's actually tic
 **Still open, not blocking Phase 1 planning:**
 - Team needs to assign the 4 roles in `claude/aviation-ai-team-division.md` (NLP & Extraction;
   Knowledge & Classical AI; Prediction & Evaluation; Agent/Interface & Integration) to actual names
-- Someone runs the 200-report pilot (`scripts/run_extraction_pilot.py`) with their own free API key
 - Full per-airport crosswalk (region-level is already proven and is what Phase 0's GO verdict uses)
 
 ## Setup
@@ -81,25 +81,54 @@ python scripts/sparsity_report.py
 # Cost estimate before running the LLM on anything
 python scripts/estimate_cost.py
 
-# 200-report extraction pilot (needs GEMINI_API_KEY, free at aistudio.google.com/apikey -
-# or ANTHROPIC_API_KEY with --provider anthropic for Claude Haiku 5.5, real but tiny cost)
-export GEMINI_API_KEY=...
-python scripts/run_extraction_pilot.py --n 200
+```
+
+## Phase 1 - Reader (extraction vs ASRS gold labels)
+```
+# Lock the 200-report dev set (2023) and 500-report eval set (2024-01..2026-05). Already done -
+# the ACN lists are committed in configs/eval_sets/. Only re-run with a decisions.md entry.
+python scripts/make_eval_sets.py
+
+# Non-LLM baselines (prevalence, keyword rules, TF-IDF + logistic regression), ~3 min
+python scripts/run_baselines.py
+
+# LLM experiment - FINISHED, do not re-run (D-15: no more Claude usage or API credits). Kept only
+# so the experiment is reproducible. Results: docs/results/phase1_dev_f1_table.md.
+# Original notes: no money is spent (D-5c): this uses your own
+# Claude Pro login through Claude Code's headless mode, 25 reports per call, 5 calls in parallel.
+# Needs the `claude` CLI installed and logged in. If the Pro usage limit is hit, the run stops
+# cleanly; re-run the same command later and it resumes.
+python scripts/run_extraction.py --set dev --variant structured --provider claude_code
+python scripts/run_extraction.py --set dev --variant zero_shot --provider claude_code   # and few_shot
+
+# Once prompts are frozen, run the chosen variants on EVAL, with the threshold picked on dev
+python scripts/run_extraction.py --set eval --variant structured --provider claude_code --prompts-frozen --verify-threshold 0.7
+
+# Free alternative with no subscription: Gemini Flash Lite (500 requests/day) - slow but works
+export GEMINI_API_KEY=...        # aistudio.google.com/apikey
+python scripts/run_extraction.py --set dev --variant zero_shot --provider gemini
+
+# F1 table with bootstrap CIs and paired comparisons, for every system scored on that set
+python scripts/score_reader.py --set eval --compare <systemA> <systemB>
 ```
 
 ## Repo layout
 ```
 configs/            project.yaml (all tunable settings, nothing hardcoded) + taxonomy_v1.yaml (frozen)
+                     + eval_sets/ (locked Phase 1 dev/eval ACN lists)
 schemas/             extraction_record.schema.json (frozen v1.0) + a worked example
 src/ahis/            the actual package - asrs loading/taxonomy, data/airports, eval metrics,
-                     forecasting (target + sparsity), schema validation, cost estimator
+                     forecasting (target + sparsity), schema validation, cost estimator,
+                     reader/ (Phase 1: locked splits, baselines, LLM extractor, scoring)
 scripts/             one script per pipeline step - loaders, sparsity report, cost estimate,
-                     extraction pilot, record validator, synthetic-data generator
-tests/               unit tests (37, all on fake/synthetic data - fast, run them often)
+                     eval-set locking, baselines, LLM extraction, F1 scoring, record validator,
+                     synthetic-data generator
+tests/               unit tests (62, all on fake/synthetic data - fast, run them often)
 data/                raw/ (gitignored downloads), interim/ (cleaned tables), processed/ (reports,
                      aggregated features) - all regenerable from the scripts above
 docs/                PROJECT.md (the idea), ROADMAP.md (the plan), decisions.md (why everything
-                     is the way it is), PHASE0_CHECKLIST.md (what's ticked), data_download_guide.md
+                     is the way it is), PHASE0/PHASE1_CHECKLIST.md (what's ticked), results/ (measured
+                     tables), data_download_guide.md
 ```
 
 ## Novelty claim
