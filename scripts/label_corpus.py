@@ -50,10 +50,11 @@ def md_table(t: pd.DataFrame) -> list[str]:
 def main() -> None:
     cfg = load_config()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--n-folds", type=int, default=5)
-    ap.add_argument("--min-prob", type=float, default=0.05, help="drop long-file rows below this (unless predicted)")
+    lc = cfg["labelling"]
+    ap.add_argument("--n-folds", type=int, default=lc["n_folds"])
+    ap.add_argument("--min-prob", type=float, default=lc["min_prob"], help="drop long-file rows below this (unless predicted)")
     ap.add_argument("--limit", type=int, default=None, help="random subsample of reports, for smoke tests only")
-    ap.add_argument("--out-dir", default="data/processed/labels")
+    ap.add_argument("--out-dir", default=lc["out_dir"])
     ap.add_argument("--report", default="docs/results/phase2_labelling_check.md")
     a = ap.parse_args()
 

@@ -95,6 +95,14 @@ extraction:
   # Where predictions and score tables go (gitignored, regenerable).
   out_dir: data/processed/reader
 
+labelling:
+  # D-17 (2026-10-27): Phase 2 out-of-fold TF-IDF labelling (scripts/label_corpus.py). Command-line flags override.
+  # Train reports are cross-fitted over this many contiguous blocks of whole months.
+  n_folds: 5
+  # labels_long.csv keeps a (report, label) row only if prob >= this, or if the label was predicted.
+  min_prob: 0.05
+  out_dir: data/processed/labels
+
 llm:
   # D-5: PROPOSED (2026-10-13), needs team sign-off in docs/decisions.md.
   # Anthropic Claude Haiku 5.5 - current cheapest Claude model (Oct 2026 pricing), good fit

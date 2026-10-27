@@ -71,3 +71,5 @@ Things P2 and P3 should know:
 1. Open the pull request into `main` (link: github.com/riddhi-sharma10/Aviation-Hazard-Intelligence-System/pull/new/p1-labeller) when the team is ready to merge.
 2. Get a short confirmation from Mehak and Riddhi that the files load (the plan's "done when").
 3. Help with tests, trend plots and review in days 7 to 9.
+
+Also done: labelling settings (`n_folds`, `min_prob`, output folder) moved into a `labelling:` section of `configs/project.yaml`, same values, so the results are unchanged.

@@ -543,3 +543,5 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   cross-fitting avoids.
 - For P3: `region_month_shares.csv` has 722 of the 909 possible (region x month) rows. Region-months with no
   resolved-airport report are absent, so their shares are undefined, not zero. Alaskan and Central are thin.
+- Settings: `n_folds` (5), `min_prob` (0.05) and the output folder live in the `labelling:` section of
+  `configs/project.yaml`; the command-line flags of `scripts/label_corpus.py` override them (2026-10-27).
