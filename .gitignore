@@ -33,3 +33,6 @@ data/processed/labels/
 .vscode/
 .idea/
 colab/
+
+# Stray data CSVs in the repo root (belong in data/interim or data/processed)
+/*.csv

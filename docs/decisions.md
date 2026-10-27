@@ -545,3 +545,28 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   resolved-airport report are absent, so their shares are undefined, not zero. Alaskan and Central are thin.
 - Settings: `n_folds` (5), `min_prob` (0.05) and the output folder live in the `labelling:` section of
   `configs/project.yaml`; the command-line flags of `scripts/label_corpus.py` override them (2026-10-27).
+
+## D-18 Knowledge graph design (2026-10-27, Mehak / P2)
+- Status: DECIDED (2026-10-28), built on P1's real labels. `min_support` = 20 confirmed: edges at N = 1 / 20 / 50 / 100 (with
+  cond floor 0.05 except N=1) were 1878 / 1241 / 1158 / 1091, and isolated nodes 1 / 3 / 6 / 7, so 20 keeps more rare labels
+  connected at little cost in noise. Result: 49 nodes, 1,241 directed edges. Table: `docs/results/phase2_search_comparison.md`.
+- Nodes (49): anomaly 15 + contributing_factor 17 + human_factor 12 + the 5 forecasting hazard categories.
+  Node id is `axis:label` because label names repeat across axes in the taxonomy.
+- `primary_problem` is left out of v1 (neither nodes nor edge attribute): its label set repeats the
+  contributing_factor names, so it would add ~18 near-duplicate nodes and push the graph past slide size.
+  Revisit as an edge attribute if the assistant needs it.
+- Hazard nodes use the **gold** `hazard_categories` of `asrs_clean.csv` (prob 1.0), not classifier output, because
+  the classifier does not predict hazard categories and they are defined from the human anomaly codes. Edges
+  into/out of hazard nodes therefore mix predicted labels with a gold-derived node; say so when presenting.
+- Edges, directed, one per ordered pair: `confidence` = mean over supporting reports of min(p_X, p_Y), where a
+  supporting report has both labels predicted = 1; `n_acns` = number of supporting reports; `cond_prob` =
+  P(Y|X) = sum_r min(p_X,p_Y) / sum_r p_X (soft counts; labels below prob 0.05 are absent from the file and count as 0).
+- Cost = -log P(Y|X), so path cost is -log of a product of conditional probabilities. Chosen over -log(confidence)
+  because confidence is almost always 0.5 to 0.9 (every supporting label is predicted), so it barely separates strong
+  links from weak ones; P(Y|X) does, and it is directional. `confidence` is still stored and shown.
+- Pruning: `min_support` (default 20 reports) and `min_cond_prob` (default 0.05). With 51k reports 20 co-occurrences
+  is below 0.05% of the corpus, enough to drop one-off coincidences yet keep rare-but-real pairs; the 0.05 floor removes
+  links so weak they are indistinguishable from independence. Both are tunable flags, not tuned on eval_acns.
+- Search: BFS, Dijkstra and A* are hand-written (`src/ahis/graph/search.py`). Two admissible and consistent
+  heuristics: cheapest edge into the target, and landmarks (ALT). Tests check A* == Dijkstra == networkx on random graphs.
+- Wording: a path is an association between co-occurring labels, never "causal".
