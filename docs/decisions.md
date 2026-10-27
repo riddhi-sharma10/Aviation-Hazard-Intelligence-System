@@ -512,3 +512,34 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - Paired bootstrap on eval (DistilBERT minus TF-IDF, micro F1): anomaly -0.038 (p<0.001), contributing_factor
   +0.007 (p=0.42), primary_problem +0.028 (p=0.09), human_factor -0.032 (p=0.008). TF-IDF is significantly
   better on 2 axes, tied on 2; DistilBERT is never significantly better.
+
+## D-17 Phase 2 labelling: out-of-fold TF-IDF labels and the region-month share table (2026-10-27)
+- Status: DECIDED (2026-10-27, Manya / P1). Code: `src/ahis/reader/labelling.py`, `scripts/label_corpus.py`.
+- Problem: labelling train-period reports with a model trained on them gives cleaner labels than the
+  honest ones 2023+ reports get, so Model B would see a fake change in the signal at the train/val boundary.
+- Choice: 5-fold cross-fitting over **contiguous blocks of whole months**, balanced by report count. Each train
+  report is labelled by a model fitted on the other four blocks. Val and test reports are labelled by one model
+  fitted on all of train (same as `run_baselines.py`). Contiguous blocks (not round-robin quarters) because
+  they mimic the out-of-time situation of val/test better; the cost is that a fold model has seen months
+  after the ones it labels (the labels, not the forecast target, use that information).
+- Decision thresholds in every fitted model are tuned on the val split, which is never in a fit set. So the
+  val rows are slightly optimistic; the train out-of-fold and test rows are not.
+- Region = `faa_region(airport)` for resolved airports, "Other" otherwise (same pooling as the sparsity
+  series). `labels_long.csv` keeps every usable report (including the partial 2026-06/07 months, split=test) and
+  every (report, axis, label) with prob >= 0.05 or predicted. `region_month_shares.csv` is restricted to
+  the forecasting date range, resolved airports and named regions, so it matches the series P3 builds.
+- Shares are the mean predicted probability over the region-month's reports, for contributing_factor
+  (`cf_share_*`) and human_factor (`hf_share_*`); `gold_` columns use the human ASRS codes (A++ control).
+  A share is computed from the dense probabilities, not from the truncated long file.
+- Stubs: `scripts/make_label_stubs.py` writes random-valued `*_STUB.csv` files with the real columns, for
+  coding before the real files arrive. Like the real label files they are gitignored and shared over Drive
+  (decided 2026-10-27, Manya: no CSV goes to GitHub).
+- Result (full run, 51,319 usable reports; `docs/results/phase2_labelling_check.md`): micro F1 against the human
+  codes, anomaly / contributing_factor / primary_problem / human_factor:
+  train out-of-fold 0.789 / 0.691 / 0.614 / 0.500; train in-sample 0.919 / 0.898 / 0.896 / 0.797;
+  test (2024+) 0.765 / 0.688 / 0.676 / 0.496; the 500-report eval set 0.760 / 0.684 / 0.692 / 0.529, which
+  reproduces the Phase 1 TF-IDF table. The out-of-fold numbers sit with the held-out ones, not with the
+  in-sample ones, so there is no sign of leakage. The in-sample gap (about +0.13 on anomaly) is what the
+  cross-fitting avoids.
+- For P3: `region_month_shares.csv` has 722 of the 909 possible (region x month) rows. Region-months with no
+  resolved-airport report are absent, so their shares are undefined, not zero. Alaskan and Central are thin.

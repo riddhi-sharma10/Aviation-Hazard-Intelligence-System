@@ -210,3 +210,22 @@ class TfidfBaseline:
         X = self.vec.transform(narratives)
         per_axis = {ax: self._decode(ax, self._proba(ax, X), self.threshold[ax]) for ax in AXES}
         return [{ax: per_axis[ax][i] for ax in AXES} for i in range(len(narratives))]
+
+    def score(self, narratives: list[str]) -> dict[str, tuple[list[str], np.ndarray, np.ndarray]]:
+        """Per axis: (labels, probability matrix n x L, predicted 0/1 matrix n x L).
+
+        The 0/1 matrix is exactly what predict() returns, so labels and probabilities stay consistent.
+        Labels never seen in this model's train data are absent (their probability is 0 by definition).
+        """
+        X = self.vec.transform(narratives)
+        out = {}
+        for ax in AXES:
+            proba = self._proba(ax, X)
+            labels = [str(x) for x in self.mlb[ax]]
+            col = {lab: j for j, lab in enumerate(labels)}
+            pred = np.zeros(proba.shape, dtype=bool)
+            for i, s in enumerate(self._decode(ax, proba, self.threshold[ax])):
+                for lab in s:
+                    pred[i, col[lab]] = True
+            out[ax] = (labels, proba, pred)
+        return out

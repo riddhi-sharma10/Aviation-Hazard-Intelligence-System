@@ -21,6 +21,8 @@ data/interim/*
 !data/interim/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+# Phase 2 label files (real and stub CSVs) are shared over Drive, never committed
+data/processed/labels/
 
 # Stray downloaded archives (e.g. a BTS zip left in the repo root instead of data/raw/) - these are
 # large and the same mistake has happened once already; never let one slip into a commit.
