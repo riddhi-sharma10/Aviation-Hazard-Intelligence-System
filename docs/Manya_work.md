@@ -4,7 +4,7 @@ Branch: `p1-labeller`. Plan: `docs/PHASE2_3_PLAN.md`. Decision record: D-17 in `
 
 ## Phase 2
 
-### Status (2026-10-27): P1 deliverables finished, waiting on push and teammate confirmation
+### Status (2026-10-27): P1 deliverables finished, branch pushed, files shared and downloaded
 | Step | What | State |
 |---|---|---|
 | Setup | Moved the four shared CSVs into `data/interim/` and `data/processed/` (gitignored, kept out of git by choice; shared via Drive) | done |
@@ -14,7 +14,7 @@ Branch: `p1-labeller`. Plan: `docs/PHASE2_3_PLAN.md`. Decision record: D-17 in `
 | 4 | F1 check: out-of-fold train F1 vs held-out F1, written to `docs/results/phase2_labelling_check.md` | done, no sign of leakage (see below) |
 | 5 | Trend table and plots (`scripts/trend_report.py` -> `docs/results/phase2_trends.md`) | done (`docs/results/phase2_trends.md` and 2 figures) |
 | 6 | Unit tests (`tests/test_labelling.py`, 10 tests; suite is 75 passed) | done |
-| - | Stub files for P2 and P3 (`scripts/make_label_stubs.py` -> `*_STUB.csv`, fake values, real columns) | done, gitignored (not in git) |
+| - | Stub files for P2 and P3 (`scripts/make_label_stubs.py` -> `*_STUB.csv`, fake values, real columns) | done, used for early coding only, then deleted (real files are done) |
 
 ### What the full run did
 1. Read `asrs_clean.csv`, kept reports with a month and a narrative (51,319): train 32,308, val 4,591, test 14,420.
@@ -27,7 +27,7 @@ Branch: `p1-labeller`. Plan: `docs/PHASE2_3_PLAN.md`. Decision record: D-17 in `
 |---|---|---|---|
 | `data/processed/labels/labels_long.csv` | 960,978 rows, one per (report, axis, label), 51,319 reports | about 67 MB | no (gitignored) |
 | `data/processed/labels/region_month_shares.csv` | 722 region-months x 61 columns (`n_reports`, `cf_share_*`, `hf_share_*`, `gold_cf_share_*`, `gold_hf_share_*`) | about 0.6 MB | no (gitignored) |
-| `labels_long_STUB.csv`, `region_month_shares_STUB.csv` (same folder) | fake values, real columns, from `python scripts/make_label_stubs.py` | small | no (gitignored, never committed) |
+| `labels_long_STUB.csv`, `region_month_shares_STUB.csv` (same folder) | fake values, real columns. Deleted from the folder, never committed; `python scripts/make_label_stubs.py` regenerates them | small | no |
 | `docs/results/phase2_labelling_check.md` | out-of-fold F1 check (micro and macro) | small | yes |
 | `docs/results/phase2_trends.md` and `figures/phase2_*.png` | trend tables and plots | small | yes |
 
@@ -62,7 +62,12 @@ Things P2 and P3 should know:
 - `region_month_shares.csv` has 722 of 909 possible region-months. Missing ones had no resolved-airport report, so the share is undefined, not zero. Alaskan and Central are thin.
 - Report volume per category dropped sharply from 2020 and recovered only partly (see `docs/results/phase2_trends.md`), so a trend in raw counts is partly a filing-volume change.
 
+### Done since the run (2026-10-27)
+- Branch `p1-labeller` pushed to GitHub (one commit, `07759ad`, no CSV in it). Pull request into `main` not opened yet.
+- `labels_long.csv` shared with Mehak and `region_month_shares.csv` with Riddhi over Google Drive. Both have downloaded them. Still to hear back: that each can read them without problems.
+- Stub files deleted from the folder, since the real files exist.
+
 ### Next
-1. Push `p1-labeller` (code, tests, docs; no data or CSV) and open the pull request into `main`. Waiting on the go-ahead.
-2. Share `labels_long.csv` and `region_month_shares.csv` over Drive (see above) and ask P2 and P3 to confirm they can read them.
+1. Open the pull request into `main` (link: github.com/riddhi-sharma10/Aviation-Hazard-Intelligence-System/pull/new/p1-labeller) when the team is ready to merge.
+2. Get a short confirmation from Mehak and Riddhi that the files load (the plan's "done when").
 3. Help with tests, trend plots and review in days 7 to 9.
