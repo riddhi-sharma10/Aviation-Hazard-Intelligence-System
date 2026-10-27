@@ -8,3 +8,4 @@ pytest>=7.0
 anthropic>=1.0           # Phase 1: LLM extraction (scripts/run_extraction.py)
 torch>=2.0               # Phase 1: DistilBERT baseline (scripts/run_transformer.py; trained on Colab)
 transformers>=4.40
+networkx>=3.2            # Phase 2: knowledge graph + search (src/ahis/graph)
