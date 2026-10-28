@@ -1,0 +1,166 @@
+# Riddhi's work plan (P3: Predictor, Phase 3)
+
+Branch: `p3-predictor`. Source plan: `docs/PHASE2_3_PLAN.md` (section P3). Record every decision in `docs/decisions.md` (next free ID after D-17) with reason and date.
+
+**Goal:** forecast whether an FAA-region x category month is *elevated*, and answer one question honestly: **does Model B (text-classifier shares) beat A+ (raw ASRS counts)?** B vs A alone proves nothing.
+
+**Rules that apply to every phase:** no future leakage (D-8), rolling-origin backtests only, no LLM calls (D-15), no numbers from synthetic data, do not change `elevated_flags` (D-4), `python -m pytest -q` passes before every commit, report negative results as plainly as positive ones.
+
+## Inputs
+
+| File | From | Used for |
+|---|---|---|
+| `data/interim/asrs_clean.csv` | Parth (Drive) | raw ASRS counts (A+), gold shares if rebuilt |
+| `data/processed/weather_region_month.csv` | Parth | Model A |
+| `data/processed/bts_region_month.csv` | Parth | Model A |
+| `data/processed/sparsity_series.csv` | Parth | list of viable series |
+| `data/processed/labels/region_month_shares.csv` | Manya (Drive) | A++ (`gold_*`) and B (`cf_share_*`, `hf_share_*`) |
+
+Reuse: `ahis.forecasting.target.elevated_flags`, `ahis.forecasting.sparsity.monthly_counts`, `ahis.eval.splits.rolling_origin`, `ahis.eval.metrics` (`pr_auc`, `brier`, `paired_bootstrap_diff`, `bootstrap_ci`), `ahis.data.airports.faa_region`. Config under `forecasting:` and `splits:` in `configs/project.yaml` (categories, window 12, k_sd 1.0, lags 1 and 6). Add any new settings in a new `predictor:` section at the bottom, not in existing ones.
+
+---
+
+## Phase 0 - Setup and data check (Day 1)
+
+- [x] `git fetch` shows local `main` == `origin/main` (ae63ec3), branch `p3-predictor` created. Venv skipped on purpose: packages installed in the global Python.
+- [x] (original step:) `git pull origin main`, create branch `p3-predictor`, activate venv, `pip install pandas numpy scikit-learn PyYAML jsonschema pytest`.
+- [x] Put the four Parth files and Manya's `region_month_shares.csv` at the paths above. `python -m pytest -q` should pass (96 passed on 2026-10-28; needed `pip install jsonschema` first).
+- [x] Read (done 2026-10-28): `CLAUDE.md`, the end of `docs/decisions.md` (D-4, D-8, D-17), `src/ahis/forecasting/target.py`, `sparsity.py`, `src/ahis/eval/splits.py`.
+- [x] Inspect the real column names of the weather, BTS, sparsity-series and shares files. Write them down in this file under "Data notes" (the plan assumes region/month keys; confirm the exact names and the month format).
+- [ ] Message Manya: `region_month_shares.csv` loads fine on my machine (722 x 61). (You send this one.)
+
+Done when: all files load, the viable series list is printed, and the series count was reproduced by re-running `sparsity_report.py` (21 series, 143 positives).
+
+## Phase 1 - Dataset and target (Day 1-2)
+
+File: `src/ahis/forecasting/dataset.py` (new). Test: `tests/test_dataset.py`.
+
+- [x] Build monthly counts per (region, category) on a complete month grid (`monthly_counts`, `complete_month_grid`); a month with no reports is 0.
+- [x] Compute the target with `elevated_flags(window=12, k_sd=1.0, min_trailing_mean=1.0)` per series. Drop rows where the target is NaN (undefined), never fill them.
+- [x] Keep only the viable series from `sparsity_series.csv`.
+- [x] Output a tidy frame: one row per (region, category, month t) with `target`.
+- [x] Print the base rate per series and pooled. Check it against the sparsity report (the pooled test positives was 118).
+- [x] Tests: NaN target rows are dropped; the grid has no gaps; target for month t does not change if the counts for t+1 onward are altered.
+
+Done when: the dataset builds from real data and the positive counts match the sparsity report.
+
+**Result (2026-10-28):** `scripts/build_dataset.py` builds 1,779 rows over 21 viable series (7 regions), 333 elevated
+months (pooled base rate 0.187; test period from 2024-01: 602 months, 143 positives, test base rate 0.238). The viable
+series and the 143 test positives match `sparsity_series.csv` exactly. Per-series base rates run 0.12 to 0.25.
+Per-series check against `sparsity_series.csv` (defined months, elevated months, test months, test positives) all
+match; no NaN or duplicate rows. `tests/test_dataset.py` has 7 tests, including the trailing-mean-below-1.0 rule
+(checked to fail when the rule is removed) and `build_counts` (region pooling, empty months, unresolved airports,
+multi-category reports, out-of-range months). Full suite: 103 passed.
+Output goes to `data/processed/forecast/dataset.csv` (gitignored). `Other` is in this dataset (5 series, 34 test
+positives); the Alaskan/Other decision is still open for Phase 2.
+
+## Phase 2 - Features and the leakage test (Day 2-4)
+
+File: `src/ahis/forecasting/features.py` (new). Test: `tests/test_features_leakage.py`.
+
+Lag rules (D-8): weather and traffic use data up to **t-1**; anything from ASRS uses data up to **t-1-6**; seasonality is month-of-year as sin/cos.
+
+- [ ] **Group A:** weather and traffic columns shifted by `weather_traffic_lag_months`, plus `sin_month`, `cos_month`. Decide how to handle missing values (impute with train-fold median, or leave to HistGradientBoosting) and record it.
+- [ ] **Group A+ extra:** raw ASRS counts for the same series, lagged by 7 months (t-1-6): lag value plus a few rolling means (e.g. 3 and 12 months ending at t-7). Consider also the region's total report count as a volume control.
+- [ ] **Group A++ extra:** `gold_cf_share_*` and `gold_hf_share_*`, shifted by the same ASRS lag. Shares are undefined (not zero) for missing region-months: keep them as NaN plus a missing flag, and record how you handle it.
+- [ ] **Group B extra:** `cf_share_*` and `hf_share_*`, same lag, same missing-value handling as A++. A++ and B must be handled **identically** so the comparison is fair.
+- [ ] Return named feature groups (`FEATURE_GROUPS = {"A": [...], "A+": [...], "A++": [...], "B": [...]}`) with A+ = A + extra, B = A+ + text shares, A++ = A+ + gold shares, all on the **same rows**.
+- [ ] **Leakage test (required):** for a random sample of rows, recompute the features after replacing all inputs dated t-6 or later (ASRS) / t or later (weather, traffic) with garbage. Features for month t must not change. The test must fail if a shift is removed.
+- [ ] Test that every group in A+ is a superset of A, and B and A++ are supersets of A+.
+- [ ] Note for the write-up: the train-period `cf_share_*` are cross-fitted (D-17), so the predictor sees honest out-of-fold values everywhere.
+
+Done when: the leakage test passes, fails when a lag is deliberately broken, and the four groups build.
+
+## Phase 3 - Models and backtest harness (Day 3-6)
+
+Files: `src/ahis/forecasting/models.py`, `src/ahis/forecasting/backtest.py`, `scripts/run_forecast.py`. Tests: `tests/test_backtest.py`.
+
+- [ ] Models: logistic regression inside a pipeline (impute, scale, fit) and `HistGradientBoostingClassifier`. Fit imputers and scalers on the training fold only.
+- [ ] Choose model settings (regularisation, tree depth) using **earlier folds / the val period only**, not the test period. Record the grid and the choice.
+- [ ] Backtest with `rolling_origin(months, initial_train, horizon=1, step=1, embargo=...)`. Use the `splits:` dates as the guide: initial training up to 2022-12, tune on 2023, report on 2024+. Choose the embargo so a training label whose 12-month window or ASRS lag overlaps the test month is left out; justify the number and record it.
+- [ ] Use the **same rows and same folds for A, A+, A++ and B** (drop a row from all four if any group cannot be built).
+- [ ] Collect out-of-sample probabilities per (series, month) and save them to `data/processed/forecast/predictions.csv` (gitignored).
+- [ ] Metrics: PR-AUC, ROC-AUC, Brier, **with the base rate printed beside them**. Pooled over series and per category/region. Add a trivial baseline ("same as last month's target" and the always-base-rate predictor) so the numbers have context.
+- [ ] Test: no test month is ever in its training months; `assert_time_ordered` holds in every fold; a model fitted on shuffled labels scores about the base rate.
+- [ ] `scripts/run_forecast.py` with flags `--k-sd`, `--model {logreg,hgb}`, `--embargo`, `--out-dir`; defaults come from config.
+
+Done when: one command reproduces the A / A+ / A++ results table for both models.
+
+## Phase 4 - Comparison tests: B vs A+ and B vs A++ (Day 7-9)
+
+File: `src/ahis/forecasting/compare.py`. Test: `tests/test_compare.py`.
+
+- [ ] Plug in Model B once Manya's real shares are loaded (the pipeline should already work with A++ on gold shares).
+- [ ] Per-test-month (or per series-month) score vectors for each model, then `paired_bootstrap_diff` for **B vs A+** (headline) and **B vs A++**. Also report A+ vs A for context.
+- [ ] Choose the unit of resampling and justify it: PR-AUC per test month is very noisy with rare positives, so consider per-series-month Brier / log-loss differences for the paired test and PR-AUC on the pooled set with a block bootstrap by month. Record the choice before looking at the result.
+- [ ] Report mean difference, 95% CI and p-value. Read the interval, not only the p-value.
+- [ ] Tests: identical score vectors give difference 0; a model with injected signal beats a null model in the test harness (use synthetic data for **testing only**, never for reported numbers).
+
+Done when: the B vs A+ table exists for both models.
+
+## Phase 5 - Sensitivity checks (Day 8-9)
+
+- [ ] Repeat everything with `k_sd = 1.5` (target definition changes, so rebuild the dataset and the viable-series check).
+- [ ] Repeat with the other model family (logreg vs HistGradientBoosting).
+- [ ] Optional: a different embargo, and dropping thin regions (Alaskan, Central) to see whether the answer depends on them.
+- [ ] Sensitivity table: for each variant, B vs A+ difference and CI, and whether the conclusion changed.
+
+Done when: the table lists which conclusions hold and which flip.
+
+## Phase 6 - Write-up and wrap-up (Day 10)
+
+- [ ] `docs/results/phase3_forecast.md`: main results table (A, A+, A++, B x two models, with base rate), B vs A+ / B vs A++ table, sensitivity table, a short "what this does and does not show" section.
+- [ ] One-paragraph honest conclusion in `docs/decisions.md`, **whichever way it goes**. "B does not beat A+" is a valid finding. Say the A+ control was kept so the answer is not just "ASRS counts carry the signal". Avoid causal wording.
+- [ ] Mention limits plainly: few positives, 118 pooled test positives, region pooling, filing-volume drop from 2020, label noise (text classifier micro F1 about 0.69 on contributing factors, 0.50 on human factors).
+- [ ] Tick the Phase 3 items in the roadmap / checklist, run `python -m pytest -q`, open the pull request `p3-predictor` into `main`. No CSV goes into git.
+- [ ] Hand Parth/Mehak what Phase 4/5 (assistant, demo) needs: a short list of the strongest/weakest series and where the predictions file is.
+
+---
+
+## Timeline
+
+| Day | Phase | Output |
+|---|---|---|
+| 1 | 0, start 1 | files in place, dataset skeleton |
+| 2 | 1, start 2 | dataset + target tests |
+| 3-4 | 2 | features + leakage test |
+| 3-6 | 3 | A / A+ / A++ backtest |
+| 7-9 | 4, 5 | B plugged in, tests, sensitivity |
+| 10 | 6 | results doc, decision paragraph, PR |
+
+Daily check-in message: what is done, what is blocked, what is needed from whom.
+
+## Risks to watch
+
+- **Leakage through shares:** a share for region-month t-7 must come from reports dated t-7 only. The lag applies to the share table, not just the counts.
+- **Unfair B vs A++:** missing-share handling must be identical in both groups.
+- **Rare positives:** metrics will have wide CIs. Do not read a 0.01 PR-AUC gap as a result.
+- **Tuning on the test period:** pick settings on 2023 only; the test period (2024+) is looked at once per final configuration.
+- **Missing region-months** (722 of 909): undefined, not zero. Do not fill with 0.
+
+## Data notes (fill in during Phase 0)
+
+- Files are in place (moved from the repo root on 2026-10-28), all gitignored:
+  `data/interim/asrs_clean.csv`, `data/processed/{weather_region_month,bts_region_month,sparsity_series}.csv`,
+  `data/processed/labels/{labels_long,region_month_shares}.csv`.
+- Month format is `YYYY-MM` everywhere; region key is `region` (e.g. `Alaskan`, `New England`).
+- `weather_region_month.csv` has exactly **one station per region** (8 regions), so no aggregation is needed.
+  It has **no Alaskan and no Other** rows: those series have no weather, so decide (and record) whether to drop
+  them from all four models or keep them with missing weather. The choice must be the same for A, A+, A++ and B.
+- `bts_region_month.csv`: `region, month, n_flights, pct_cancelled, pct_arr_del15, mean_*_delay_min`.
+- `sparsity_series.csv` (50 rows = 10 regions x 5 categories) names the region column `airport` (it holds the
+  region). There is **no "viable" column**: derive it with the thresholds in `configs/project.yaml` `sparsity:`
+  (`mean_per_month >= 2.0` and `defined_months >= 24`) and check the count against `sparsity_report.md`
+  (a quick check on the file gives 21 series with both tests, 33 with `defined_months >= 24`, 174 test positives in
+  total; the report's pooled figure is 118 over viable series).
+- `region_month_shares.csv` (9 regions, no `Other`, 2018-01 to 2026-05): `region, month, n_reports, cf_share_*, hf_share_*, gold_cf_share_*, gold_hf_share_*`.
+- Phase 0 check (2026-10-28): all five files load (asrs 51,322 rows; weather 808; bts 1,030; sparsity 50; shares 722 x 61).
+  Applying the two thresholds gives **21 viable series over 7 regions, 143 test positives**.
+  I re-ran `scripts/sparsity_report.py` on the clean file: it reproduces `sparsity_series.csv` exactly and the
+  verdict is GO. The "17 series / 118 positives" in D-2e is **stale**: the later taxonomy fix in D-7b
+  (`atc issue` singular) raised it to 143, as D-7b states. Use 21 and 143. The roadmap and
+  `PHASE2_3_PLAN.md` may still say 118.
+- Only 8,864 of 45,725 reports in range (19.4%) have a resolved airport, so the series use that subset.
+- `Other` holds 5 of the 21 series and 34 of the 143 positives, so dropping it is a big cut and should be a
+  recorded decision, not a default.
+- Pooled base rate: 0.187 over all months, 0.238 in the test period (see Phase 1 result).
