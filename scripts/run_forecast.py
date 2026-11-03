@@ -46,6 +46,8 @@ def main() -> None:
     ap.add_argument("--model", choices=list(MODEL_NAMES) + ["both"], default="both")
     ap.add_argument("--embargo", type=int, default=pc["embargo_months"])
     ap.add_argument("--include-b", action="store_true", help="also fit Model B (text-classifier shares)")
+    ap.add_argument("--include-other", action="store_true",
+                    help="D-19 sensitivity: keep the Other series and drop every weather column (Other has no station)")
     ap.add_argument("--tag", default="")
     ap.add_argument("--out-dir", default=pc["out_dir"])
     a = ap.parse_args()
@@ -56,7 +58,11 @@ def main() -> None:
     wide = ds.build_counts(df, cfg)
     data, _ = ds.build_dataset(wide, cfg, k_sd=a.k_sd)
     weather, bts, shares = (pd.read_csv(resolve(pc[k])) for k in ("weather_path", "bts_path", "shares_path"))
-    frame, groups = ft.build_features(data, wide, weather, bts, shares, cfg)
+    if a.include_other:
+        frame, groups = ft.build_features(data, wide, weather, bts, shares, cfg, exclude_regions=["Alaskan"],
+                                          drop_prefixes=("wx_",))
+    else:
+        frame, groups = ft.build_features(data, wide, weather, bts, shares, cfg)
 
     first_val = str(pd.Period(cfg["splits"]["train_end"], "M") + 1)
     last_val = cfg["splits"]["val_end"]
@@ -95,8 +101,11 @@ def main() -> None:
          f"period {first_test}..{last_test} chooses nothing. {len(support)} test rows over "
          f"{support.groupby(['region', 'category']).ngroups} series, base rate {support['target'].mean():.3f} "
          f"({int(support['target'].sum())} positives).", "",
-         "Regions Alaskan and Other are left out (D-19). Each region's weather is one airport's weather standing in for "
-         "the region. The B vs A+ test is Phase 4.", "",
+         ("Sensitivity run (D-19): Other is INCLUDED and every weather column is dropped from every group. Other has no "
+          "rows in region_month_shares.csv, so A++ and B carry no share information for its series (NaN plus the "
+          "shares_missing flag)." if a.include_other else
+          "Regions Alaskan and Other are left out (D-19). Each region's weather is one airport's weather standing in "
+          "for the region. The B vs A+ test is Phase 4."), "",
          "## Pooled test results (base rate shown beside every metric)", "",
          f"Brackets: 95% interval from a bootstrap over whole test months ({pc['n_boot']} resamples, D-22).", ""]
     shown = main[["model", "group", "n", "positives", "base_rate"]].copy()
