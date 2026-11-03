@@ -125,13 +125,34 @@ the baseline, so these pooled numbers do not separate any model from any other. 
 
 File: `src/ahis/forecasting/compare.py`. Test: `tests/test_compare.py`.
 
-- [ ] Plug in Model B once Manya's real shares are loaded (the pipeline should already work with A++ on gold shares).
-- [ ] Per-test-month (or per series-month) score vectors for each model, then `paired_bootstrap_diff` for **B vs A+** (headline) and **B vs A++**. Also report A+ vs A for context.
-- [ ] Choose the unit of resampling and justify it: PR-AUC per test month is very noisy with rare positives, so consider per-series-month Brier / log-loss differences for the paired test and PR-AUC on the pooled set with a block bootstrap by month. Record the choice before looking at the result.
-- [ ] Report mean difference, 95% CI and p-value. Read the interval, not only the p-value.
-- [ ] Tests: identical score vectors give difference 0; a model with injected signal beats a null model in the test harness (use synthetic data for **testing only**, never for reported numbers).
+- [x] Plug in Model B once Manya's real shares are loaded (the pipeline should already work with A++ on gold shares).
+- [x] Per-test-month (or per series-month) score vectors for each model, then `paired_bootstrap_diff` for **B vs A+** (headline) and **B vs A++**. Also report A+ vs A for context.
+- [x] Choose the unit of resampling and justify it: PR-AUC per test month is very noisy with rare positives, so consider per-series-month Brier / log-loss differences for the paired test and PR-AUC on the pooled set with a block bootstrap by month. Record the choice before looking at the result.
+- [x] Report mean difference, 95% CI and p-value. Read the interval, not only the p-value.
+- [x] Tests: identical score vectors give difference 0; a model with injected signal beats a null model in the test harness (use synthetic data for **testing only**, never for reported numbers).
 
 Done when: the B vs A+ table exists for both models.
+
+**Result (2026-11-03):** `src/ahis/forecasting/compare.py`, `scripts/run_paired_tests.py`, `tests/test_compare.py` (7 tests), output
+`docs/results/phase4_paired_tests.md`, decision D-23. Unit of resampling and primary metric were fixed in D-22 before B was run.
+
+Headline, first model minus second, 29 test months, 95% month-block bootstrap interval (Brier: negative = first is better):
+
+| model | comparison | metric | difference | 95% CI | reading |
+|---|---|---|---|---|---|
+| logreg | B vs A+ | Brier | +0.0015 | [-0.0074, 0.0109] | no detectable difference |
+| logreg | B vs A+ | PR-AUC | -0.0325 | [-0.0911, 0.0181] | no detectable difference |
+| hgb | B vs A+ | Brier | -0.0009 | [-0.0075, 0.0060] | no detectable difference |
+| hgb | B vs A+ | PR-AUC | -0.0033 | [-0.0585, 0.0398] | no detectable difference |
+| logreg | B vs A++ | Brier | +0.0010 | [-0.0033, 0.0049] | no detectable difference |
+| hgb | B vs A++ | Brier | +0.0022 | [-0.0038, 0.0092] | no detectable difference |
+
+Plain reading: **B does not beat A+ or A++.** Every one of the 16 comparisons (4 pairs x 2 families x 2 metrics) has an interval that
+contains 0. The context rows say the same about the control itself: A+ vs A and A++ vs A+ are also not distinguishable, so in this
+data we found no detectable benefit from adding lagged ASRS counts, human-coded shares or classifier shares to weather, traffic and
+seasonality. This is a negative result, reported as such. It is not proof of no effect: with 109 positives the Brier intervals are
+about +-0.01 wide, so only a gain larger than roughly 0.01 (about 5% of the 0.18 Brier) could have been seen.
+
 
 ## Phase 5 - Sensitivity checks (Day 8-9)
 

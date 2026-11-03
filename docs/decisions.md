@@ -626,3 +626,15 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - For the B vs A+ and B vs A++ tests (Phase 4): paired over the same bootstrap month blocks, on the **difference of the pooled
   metric**. Primary metric: Brier score (a proper score, less noisy than PR-AUC with 109 positives). PR-AUC difference is reported
   as secondary. A difference whose 95% interval includes 0 is reported as no detectable difference.
+
+## D-23 Phase 4 result: B vs A+ and B vs A++ (2026-11-03, Riddhi / P3)
+- Status: RESULT of the main run (k_sd 1.0, embargo 6, 16 series, 2024-01..2026-05, 457 rows, 109 positives). Sensitivity runs follow.
+- Method as fixed in D-22: paired difference of the pooled metric, bootstrap over whole test months, primary metric Brier.
+- B did not beat A+ (Brier difference logreg +0.0015 [-0.0074, 0.0109], hgb -0.0009 [-0.0075, 0.0060]) and did not beat A++
+  (logreg +0.0010 [-0.0033, 0.0049], hgb +0.0022 [-0.0038, 0.0092]). All 16 intervals (4 pairs x 2 model families x Brier and PR-AUC)
+  include 0, including the context pairs A+ vs A and A++ vs A+.
+- Reading: in this data we found no detectable gain from the text-classifier signal over lagged raw counts or human-coded shares, and
+  none from lagged counts or shares over weather, traffic and seasonality. The Brier intervals are about +-0.01 wide (109
+  positives), so the result rules out large gains only. This is a negative finding and is reported as one.
+- Not claimed: that the text signal carries no information, or that the forecasts are useless. Label noise (D-17: text-classifier micro F1
+  about 0.69 and 0.50 for contributing and human factors), a median of 6 reports per region-month, and one station per region all weaken the signal.
