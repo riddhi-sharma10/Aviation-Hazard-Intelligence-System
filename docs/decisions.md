@@ -570,3 +570,34 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - Search: BFS, Dijkstra and A* are hand-written (`src/ahis/graph/search.py`). Two admissible and consistent
   heuristics: cheapest edge into the target, and landmarks (ALT). Tests check A* == Dijkstra == networkx on random graphs.
 - Wording: a path is an association between co-occurring labels, never "causal".
+
+## D-19 Forecast comparison uses 6 regions; Alaskan and Other are dropped (2026-11-03, Riddhi / P3)
+- Status: DECIDED. Applies to the whole A / A+ / A++ / B comparison; all four models are fitted and scored on the same rows.
+- Dropped **Alaskan**: about 37 reports in total, no viable series, 0 test positives, so nothing is lost.
+- Dropped **Other**: it is the catch-all bucket for airports outside our mapped state table (long-tail domestic and international
+  codes, D-2e), not a real region, so no weather station can stand for it. (Reports with no resolved airport are not in any series.)
+  `weather_region_month.csv` has no Other rows either. Keeping it would mean either missing weather for 5 series or
+  models fitted on different rows, which breaks the comparison.
+- Confirmed 2026-11-03: the missing Alaskan and Other weather rows are intentional (data owner). The figure 140 quoted earlier
+  summed all series, not just the viable ones; 109 is the viable-series count.
+- What is left: 6 regions (Eastern, Great Lakes, Northwest Mountain, Southern, Southwest, Western-Pacific), 16 viable series
+  (project minimum 15, so only just above), 1,334 rows, and **109 test positives** (457 test months, test base rate 0.239),
+  still above the minimum of 75. Dropping Other removes 5 series and 34 of the 143 positives from the Phase 0 count.
+  (An earlier note said 140; the dataset gives 109.)
+- Sensitivity (Phase 5): rerun with Other included and the weather columns left out of every model, reported separately and
+  never pooled into the main table.
+- Known limitation, to state in the write-up: each region's weather is one airport's weather (one station per region)
+  standing in for the whole region.
+
+## D-20 Forecast feature design (2026-11-03, Riddhi / P3)
+- Status: DECIDED. Code: `src/ahis/forecasting/features.py`; config: `predictor:` in `configs/project.yaml`.
+- Lags follow D-8: weather and traffic through t-1, every ASRS-derived feature through t-7 (filing lag 6), seasonality as
+  sin/cos of month-of-year. Features for month t never use month t's own count (the target is built from it).
+- Groups are nested on the same rows: A = weather + traffic + seasonality (18); A+ = A + own-series counts at t-7, trailing
+  means of 3 and 6 months ending at t-7, and the region total over the 5 categories (23); A++ = A+ + human-coded factor shares;
+  B = A+ + text-classifier shares. A++ and B have the same 53 features in shape and treat missing shares the same way.
+- Count windows are 3 and 6 (not 12): a 12-month window ending at t-7 is undefined for the first rows (data starts 2018-01).
+- Region-months without a share (region had no resolved-airport report that month) are NaN plus a `shares_missing` flag, never 0.
+  Imputation (training-fold median) happens inside the model pipeline so nothing from the test fold leaks into it.
+- Leakage test: forbidden inputs are replaced by garbage and all earlier-or-equal feature rows must not change; the test also
+  fails on purpose when a lag is removed. Repeated on the real inputs in `scripts/build_features.py`.
