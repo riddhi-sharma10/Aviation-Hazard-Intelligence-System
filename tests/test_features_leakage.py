@@ -112,3 +112,23 @@ def test_missing_shares_are_nan_with_one_shared_flag():
     assert (hit["shares_missing"] == 1.0).all() and hit[["cf_share_x", "gold_cf_share_x"]].isna().all().all()
     assert f.loc[f["shares_missing"] == 0, ["cf_share_x", "gold_cf_share_x"]].notna().all().all()
     assert "shares_missing" in g["A++"] and "shares_missing" in g["B"] and "shares_missing" not in g["A+"]
+
+
+def test_exclude_override_keeps_a_region_and_drop_prefixes_removes_weather_everywhere():
+    inputs = _inputs()
+    f, g = _build(inputs, exclude_regions=[], drop_prefixes=("wx_",))
+    assert set(f["region"]) == {"East", "West", "Gone"}                 # nothing excluded
+    assert not any(c.startswith("wx_") for c in f.columns)
+    assert all(not c.startswith("wx_") for cols in g.values() for c in cols)
+    assert any(c.startswith("bts_") for c in g["A"])                    # traffic stays
+    assert set(g["A"]) < set(g["A+"]) < set(g["A++"])                   # nesting survives the drop
+
+
+def test_leakage_check_still_passes_without_weather_columns():
+    inputs = _inputs()
+    t = "2020-04"
+    a, groups = _build(inputs, exclude_regions=[], drop_prefixes=("wx_",))
+    b, _ = _build(_perturbed(inputs, t), exclude_regions=[], drop_prefixes=("wx_",))
+    cols = sorted({c for cs in groups.values() for c in cs})
+    mask = a["month"] <= t
+    assert np.allclose(a.loc[mask, cols].to_numpy(float), b.loc[mask, cols].to_numpy(float), equal_nan=True)
