@@ -25,6 +25,9 @@ Phase 0 (go/no-go infrastructure) is DONE as of 2026-10-20 and was run on the fu
 frozen, sparsity verdict GO at FAA-region x top-5-category granularity. See @docs/PHASE0_CHECKLIST.md.
 Phase 1 (Reader) is DONE as of 2026-10-22 except one optional item (human ceiling estimate); best free reader = TF-IDF (D-16). See
 @docs/PHASE1_CHECKLIST.md. Eval sets are locked in `configs/eval_sets/`; never tune on eval_acns.txt.
+Phase 3 (Predictor) is DONE as of 2026-11-03: Model B (text-classifier shares) did not beat A+ (raw counts) or A++ (human-coded shares) in the main run or in the
+sensitivity runs; all paired intervals include 0. A negative result, reported as one. See @docs/results/phase3_forecast.md and D-19 to D-25. Alaskan and Other are left out of
+the comparison (D-19).
 
 ## Layout
 - `src/ahis/` - library code (`asrs/` loader + taxonomy, `data/` airports, `forecasting/` target + sparsity,
