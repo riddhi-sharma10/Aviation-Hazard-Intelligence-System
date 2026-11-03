@@ -131,3 +131,17 @@ predictor:
   # Trailing windows (months) for the lagged raw-ASRS count features of Model A+.
   count_windows: [3, 6]
   out_dir: data/processed/forecast
+  # D-21 (2026-11-03): training months stop this many months before each test month, because the labels of the
+  # most recent months are still incomplete when the forecast is made (filing lag, D-8).
+  embargo_months: 6
+  seed: 42
+  # D-22: bootstrap over whole test months for the intervals on the pooled test metrics.
+  n_boot: 1000
+  # Hyperparameters are chosen on the val period only (splits.train_end < month <= splits.val_end), by pooled Brier
+  # score, from the same small grid for every feature group. The test period is never used to choose anything.
+  models:
+    logreg:
+      grid: {C: [0.01, 0.1, 1.0]}
+    hgb:
+      fixed: {max_iter: 100, min_samples_leaf: 20, l2_regularization: 1.0}
+      grid: {max_depth: [2, 3], learning_rate: [0.05, 0.1]}
