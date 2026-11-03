@@ -611,7 +611,7 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   A run with a different embargo is a sensitivity check (`--embargo`).
 - Models: logistic regression (median impute, scale, C in {0.01, 0.1, 1}) and HistGradientBoosting (depth {2,3}, learning
   rate {0.05, 0.1}). Same grid for every feature group, chosen per model and group by pooled Brier score on val (a proper score,
-  less noisy than PR-AUC with about 35 val positives). The test period chooses nothing.
+  less noisy than PR-AUC with 38 val positives). The test period chooses nothing.
 - Metrics: PR-AUC, ROC-AUC, Brier, always next to the base rate (0.239 in test). References with no model: train base rate
   (global and per series) and persistence of the label already complete at forecast time (t-7).
 - Model B is built by the same code (`--include-b`). Its run was done after D-22 fixed the resampling unit and the primary metric.
@@ -650,3 +650,16 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   text signal for Other at all.
 - The k_sd 1.5 run has 62 test positives, below `min_pooled_test_positives` (75), so it is underpowered and read only for direction.
 - Not run: dropping thin regions (Alaskan and Central have no viable series). Conclusion of the main analysis is unchanged: B does not beat A+ (D-23).
+
+## D-25 Phase 3 conclusion: B does not beat A+ (2026-11-03, Riddhi / P3)
+- Status: FINAL for the Phase 3 predictor. Full write-up: `docs/results/phase3_forecast.md`.
+- Across 16 region x category series (6 regions, D-19), 457 test series-months and 109 elevated test months (2024-01..2026-05), a model that adds lagged
+  text-classifier factor shares (B) did not forecast elevated months better than the control that adds only lagged raw ASRS counts (A+), nor better than the
+  control that adds lagged human-coded shares (A++). All paired intervals include 0 (Brier differences about +-0.01), in the main run and in the k_sd 1.5,
+  embargo 1 and Other-included variants; the one variant cell that moved (logistic regression with Other and no weather) moved against B. We also found no
+  detectable gain from raw counts or human-coded shares over weather, traffic and seasonality, and every model was only slightly above the 0.239 base rate, so the
+  forecasts themselves are weak. We kept A+ and A++ so that this answer is not just "ASRS counts or analyst codes already carry the signal". This is a
+  negative result on a small, noisy data set, not proof that the text signal is empty: only gains larger than about 0.01 Brier could have been seen. Limits to quote with it:
+  109 test positives (62 at k_sd 1.5, below the project minimum), 16 series against a minimum of 15, one weather station standing in for each region,
+  noisy shares (median 6 reports per region-month), text-classifier micro F1 about 0.69 and 0.50, Alaskan and Other dropped (D-19), several comparisons without correction.
+  Associations only; nothing here is a causal claim.
