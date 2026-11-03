@@ -60,16 +60,28 @@ File: `src/ahis/forecasting/features.py` (new). Test: `tests/test_features_leaka
 
 Lag rules (D-8): weather and traffic use data up to **t-1**; anything from ASRS uses data up to **t-1-6**; seasonality is month-of-year as sin/cos.
 
-- [ ] **Group A:** weather and traffic columns shifted by `weather_traffic_lag_months`, plus `sin_month`, `cos_month`. Decide how to handle missing values (impute with train-fold median, or leave to HistGradientBoosting) and record it.
-- [ ] **Group A+ extra:** raw ASRS counts for the same series, lagged by 7 months (t-1-6): lag value plus a few rolling means (e.g. 3 and 12 months ending at t-7). Consider also the region's total report count as a volume control.
-- [ ] **Group A++ extra:** `gold_cf_share_*` and `gold_hf_share_*`, shifted by the same ASRS lag. Shares are undefined (not zero) for missing region-months: keep them as NaN plus a missing flag, and record how you handle it.
-- [ ] **Group B extra:** `cf_share_*` and `hf_share_*`, same lag, same missing-value handling as A++. A++ and B must be handled **identically** so the comparison is fair.
-- [ ] Return named feature groups (`FEATURE_GROUPS = {"A": [...], "A+": [...], "A++": [...], "B": [...]}`) with A+ = A + extra, B = A+ + text shares, A++ = A+ + gold shares, all on the **same rows**.
-- [ ] **Leakage test (required):** for a random sample of rows, recompute the features after replacing all inputs dated t-6 or later (ASRS) / t or later (weather, traffic) with garbage. Features for month t must not change. The test must fail if a shift is removed.
-- [ ] Test that every group in A+ is a superset of A, and B and A++ are supersets of A+.
-- [ ] Note for the write-up: the train-period `cf_share_*` are cross-fitted (D-17), so the predictor sees honest out-of-fold values everywhere.
+- [x] **Group A:** weather and traffic columns shifted by `weather_traffic_lag_months`, plus `sin_month`, `cos_month`. Decide how to handle missing values (impute with train-fold median, or leave to HistGradientBoosting) and record it.
+- [x] **Group A+ extra:** raw ASRS counts for the same series, lagged by 7 months (t-1-6): lag value plus a few rolling means (e.g. 3 and 12 months ending at t-7). Consider also the region's total report count as a volume control.
+- [x] **Group A++ extra:** `gold_cf_share_*` and `gold_hf_share_*`, shifted by the same ASRS lag. Shares are undefined (not zero) for missing region-months: keep them as NaN plus a missing flag, and record how you handle it.
+- [x] **Group B extra:** `cf_share_*` and `hf_share_*`, same lag, same missing-value handling as A++. A++ and B must be handled **identically** so the comparison is fair.
+- [x] Return named feature groups (`FEATURE_GROUPS = {"A": [...], "A+": [...], "A++": [...], "B": [...]}`) with A+ = A + extra, B = A+ + text shares, A++ = A+ + gold shares, all on the **same rows**.
+- [x] **Leakage test (required):** for a random sample of rows, recompute the features after replacing all inputs dated t-6 or later (ASRS) / t or later (weather, traffic) with garbage. Features for month t must not change. The test must fail if a shift is removed.
+- [x] Test that every group in A+ is a superset of A, and B and A++ are supersets of A+.
+- [x] Note for the write-up: the train-period `cf_share_*` are cross-fitted (D-17), so the predictor sees honest out-of-fold values everywhere.
 
 Done when: the leakage test passes, fails when a lag is deliberately broken, and the four groups build.
+
+**Result (2026-11-03):** `src/ahis/forecasting/features.py`, `scripts/build_features.py`, `tests/test_features_leakage.py` (6 tests),
+and a `predictor:` section in `configs/project.yaml` (D-19 region exclusion, paths, count windows). Decisions in D-20.
+- Rows: 1,334 over 16 series in 6 regions (same rows for A, A+, A++ and B). Group sizes: A 18, A+ 23, A++ 53, B 53 features.
+- Windows for raw counts are 3 and 6 months (not 12): a 12-month window ending at t-7 would be undefined for the first rows
+  because the data starts in 2018-01. A and A+ have no NaN. A++ and B have NaN in 11 rows (undefined lagged shares), flagged
+  by `shares_missing` and left for the model pipeline to impute on the training fold.
+- Leakage: the test replaces forbidden inputs with garbage and requires every feature row up to t to stay the same. It also
+  proves it can fail: it flags same-month weather, a forgotten filing lag, and a lag off by one. The same check passed on the
+  real inputs for t = 2020-06, 2022-03, 2024-02 and 2025-06. Full suite: 109 passed.
+- Watch for the write-up: median region-month has only 6 reports (max 57), so the label shares are noisy.
+
 
 ## Phase 3 - Models and backtest harness (Day 3-6)
 
@@ -102,6 +114,7 @@ Done when: the B vs A+ table exists for both models.
 
 - [ ] Repeat everything with `k_sd = 1.5` (target definition changes, so rebuild the dataset and the viable-series check).
 - [ ] Repeat with the other model family (logreg vs HistGradientBoosting).
+- [ ] **Other as a separate sensitivity run** (D-19): include its 5 series with the weather columns left out of every model; report apart from the main table.
 - [ ] Optional: a different embargo, and dropping thin regions (Alaskan, Central) to see whether the answer depends on them.
 - [ ] Sensitivity table: for each variant, B vs A+ difference and CI, and whether the conclusion changed.
 
@@ -111,7 +124,8 @@ Done when: the table lists which conclusions hold and which flip.
 
 - [ ] `docs/results/phase3_forecast.md`: main results table (A, A+, A++, B x two models, with base rate), B vs A+ / B vs A++ table, sensitivity table, a short "what this does and does not show" section.
 - [ ] One-paragraph honest conclusion in `docs/decisions.md`, **whichever way it goes**. "B does not beat A+" is a valid finding. Say the A+ control was kept so the answer is not just "ASRS counts carry the signal". Avoid causal wording.
-- [ ] Mention limits plainly: few positives, 118 pooled test positives, region pooling, filing-volume drop from 2020, label noise (text classifier micro F1 about 0.69 on contributing factors, 0.50 on human factors).
+- [ ] State the weather limitation: each region's weather is **one airport's weather standing in for the whole region** (one station per region). Also state that Alaskan and Other were dropped (D-19) and that 16 series is only just above the project minimum of 15.
+- [ ] Mention limits plainly: few positives, 109 pooled test positives after D-19, region pooling, filing-volume drop from 2020, label noise (text classifier micro F1 about 0.69 on contributing factors, 0.50 on human factors).
 - [ ] Tick the Phase 3 items in the roadmap / checklist, run `python -m pytest -q`, open the pull request `p3-predictor` into `main`. No CSV goes into git.
 - [ ] Hand Parth/Mehak what Phase 4/5 (assistant, demo) needs: a short list of the strongest/weakest series and where the predictions file is.
 
@@ -161,6 +175,7 @@ Daily check-in message: what is done, what is blocked, what is needed from whom.
   (`atc issue` singular) raised it to 143, as D-7b states. Use 21 and 143. The roadmap and
   `PHASE2_3_PLAN.md` may still say 118.
 - Only 8,864 of 45,725 reports in range (19.4%) have a resolved airport, so the series use that subset.
-- `Other` holds 5 of the 21 series and 34 of the 143 positives, so dropping it is a big cut and should be a
-  recorded decision, not a default.
+- **Decision (D-19, 2026-11-03): Alaskan and Other are dropped** from all four models, so every model is fitted on the
+  same rows with real weather. Left: 6 regions, 16 series, 1,334 rows, **109 test positives** (not 140; `Other` carried
+  34 of the 143). Apply the filter in Phase 2 identically to A, A+, A++ and B.
 - Pooled base rate: 0.187 over all months, 0.238 in the test period (see Phase 1 result).
