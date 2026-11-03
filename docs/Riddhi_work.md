@@ -156,13 +156,31 @@ about +-0.01 wide, so only a gain larger than roughly 0.01 (about 5% of the 0.18
 
 ## Phase 5 - Sensitivity checks (Day 8-9)
 
-- [ ] Repeat everything with `k_sd = 1.5` (target definition changes, so rebuild the dataset and the viable-series check).
-- [ ] Repeat with the other model family (logreg vs HistGradientBoosting).
-- [ ] **Other as a separate sensitivity run** (D-19): include its 5 series with the weather columns left out of every model; report apart from the main table.
-- [ ] Optional: a different embargo, and dropping thin regions (Alaskan, Central) to see whether the answer depends on them.
-- [ ] Sensitivity table: for each variant, B vs A+ difference and CI, and whether the conclusion changed.
+- [x] Repeat everything with `k_sd = 1.5` (target definition changes, so rebuild the dataset and the viable-series check).
+- [x] Repeat with the other model family (logreg vs HistGradientBoosting). (Both families are in every table, so this is covered by the main run and each variant.)
+- [x] **Other as a separate sensitivity run** (D-19): include its 5 series with the weather columns left out of every model; report apart from the main table.
+- [x] Optional: a different embargo (1 month). Dropping thin regions was not run: Alaskan and Central have no viable series, so there is nothing to drop.
+- [x] Sensitivity table: for each variant, B vs A+ difference and CI, and whether the conclusion changed.
 
 Done when: the table lists which conclusions hold and which flip.
+
+**Result (2026-11-03):** `scripts/run_sensitivity.py` -> `docs/results/phase5_sensitivity.md`; `run_forecast.py` gained `--include-other` (keeps Other, drops
+every `wx_` column); `build_features` gained `exclude_regions` and `drop_prefixes` (2 new tests); decision D-24.
+
+| variant | series | positives | B vs A+ (Brier, first minus second) logreg | hgb | conclusion |
+|---|---|---|---|---|---|
+| main | 16 | 109 | +0.0015 [-0.0074, 0.0109] | -0.0009 [-0.0075, 0.0060] | no detectable difference |
+| k_sd 1.5 | 16 | **62 (below the project minimum of 75)** | -0.0016 [-0.0083, 0.0053] | +0.0013 [-0.0040, 0.0056] | same |
+| embargo 1 | 16 | 109 | +0.0005 [-0.0079, 0.0097] | +0.0046 [-0.0007, 0.0103] | same |
+| Other in, no weather | 21 | 143 | **+0.0116 [+0.0024, +0.0213]** | +0.0006 [-0.0046, 0.0056] | logreg: B is **worse** than A+; hgb: same |
+
+Plain reading: nowhere did B beat A+. In 15 of the 16 headline cells the conclusion is the same as the main run (no detectable difference).
+The one change is the opposite of what the project hoped for: with Other included and no weather, logistic-regression B is worse than A+ on Brier.
+A quick check shows that loss is on the six regions' rows (B minus A+ Brier +0.0144 there, +0.0026 on Other's rows), so it is not that Other's own
+rows are badly predicted. The cause is not established. One idea, untested: Other has no shares, so its rows carry `shares_missing = 1`, which
+in A++ and B acts as an "is Other" marker that A+ lacks. It is one cell out of many with no correction for multiple looks, so do not over-read it either way.
+The k_sd 1.5 run has only 62 test positives, below the project minimum, so it is a direction check and not a test.
+
 
 ## Phase 6 - Write-up and wrap-up (Day 10)
 
