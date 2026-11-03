@@ -601,3 +601,28 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   Imputation (training-fold median) happens inside the model pipeline so nothing from the test fold leaks into it.
 - Leakage test: forbidden inputs are replaced by garbage and all earlier-or-equal feature rows must not change; the test also
   fails on purpose when a lag is removed. Repeated on the real inputs in `scripts/build_features.py`.
+
+## D-21 Backtest design (2026-11-03, Riddhi / P3)
+- Status: DECIDED. Code: `src/ahis/forecasting/backtest.py`, `models.py`; config: `predictor:` in `configs/project.yaml`.
+- Rolling origin, one model per test month, refitted every month, all 16 series pooled into one model. Test = every month after
+  `splits.val_end` (2024-01..2026-05); val = 2023, used only to choose hyperparameters.
+- **Embargo 6 months** (= the ASRS filing lag, D-8): a model for month t trains on months up to t-7. Reason: the label of a recent
+  month is built from a count that is still incomplete when the forecast is made, so those months are not usable training labels.
+  A run with a different embargo is a sensitivity check (`--embargo`).
+- Models: logistic regression (median impute, scale, C in {0.01, 0.1, 1}) and HistGradientBoosting (depth {2,3}, learning
+  rate {0.05, 0.1}). Same grid for every feature group, chosen per model and group by pooled Brier score on val (a proper score,
+  less noisy than PR-AUC with about 35 val positives). The test period chooses nothing.
+- Metrics: PR-AUC, ROC-AUC, Brier, always next to the base rate (0.239 in test). References with no model: train base rate
+  (global and per series) and persistence of the label already complete at forecast time (t-7).
+- Model B is built by the same code (`--include-b`). Its run was done after D-22 fixed the resampling unit and the primary metric.
+- First results (A, A+, A++): all barely above the base rate; see `docs/results/phase3_backtest.md`. No intervals yet.
+
+## D-22 Intervals for the backtest tables and the plan for B (2026-11-03, Riddhi / P3)
+- Status: DECIDED before Model B was run, so the choices below do not depend on B's numbers.
+- Intervals on the pooled test metrics (PR-AUC, ROC-AUC, Brier) come from a **bootstrap over test months**: whole months are
+  resampled with replacement (all series of a month stay together, because series in the same month share weather, traffic and
+  seasonality and are not independent), 1,000 resamples, 95% percentile interval. The same month blocks are used for every model.
+- Model B is run with the same grid, the same rows and the same embargo as A+ and A++ (`--include-b`).
+- For the B vs A+ and B vs A++ tests (Phase 4): paired over the same bootstrap month blocks, on the **difference of the pooled
+  metric**. Primary metric: Brier score (a proper score, less noisy than PR-AUC with 109 positives). PR-AUC difference is reported
+  as secondary. A difference whose 95% interval includes 0 is reported as no detectable difference.

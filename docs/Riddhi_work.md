@@ -87,16 +87,39 @@ and a `predictor:` section in `configs/project.yaml` (D-19 region exclusion, pat
 
 Files: `src/ahis/forecasting/models.py`, `src/ahis/forecasting/backtest.py`, `scripts/run_forecast.py`. Tests: `tests/test_backtest.py`.
 
-- [ ] Models: logistic regression inside a pipeline (impute, scale, fit) and `HistGradientBoostingClassifier`. Fit imputers and scalers on the training fold only.
-- [ ] Choose model settings (regularisation, tree depth) using **earlier folds / the val period only**, not the test period. Record the grid and the choice.
-- [ ] Backtest with `rolling_origin(months, initial_train, horizon=1, step=1, embargo=...)`. Use the `splits:` dates as the guide: initial training up to 2022-12, tune on 2023, report on 2024+. Choose the embargo so a training label whose 12-month window or ASRS lag overlaps the test month is left out; justify the number and record it.
-- [ ] Use the **same rows and same folds for A, A+, A++ and B** (drop a row from all four if any group cannot be built).
-- [ ] Collect out-of-sample probabilities per (series, month) and save them to `data/processed/forecast/predictions.csv` (gitignored).
-- [ ] Metrics: PR-AUC, ROC-AUC, Brier, **with the base rate printed beside them**. Pooled over series and per category/region. Add a trivial baseline ("same as last month's target" and the always-base-rate predictor) so the numbers have context.
-- [ ] Test: no test month is ever in its training months; `assert_time_ordered` holds in every fold; a model fitted on shuffled labels scores about the base rate.
-- [ ] `scripts/run_forecast.py` with flags `--k-sd`, `--model {logreg,hgb}`, `--embargo`, `--out-dir`; defaults come from config.
+- [x] Models: logistic regression inside a pipeline (impute, scale, fit) and `HistGradientBoostingClassifier`. Fit imputers and scalers on the training fold only.
+- [x] Choose model settings (regularisation, tree depth) using **earlier folds / the val period only**, not the test period. Record the grid and the choice.
+- [x] Backtest with `rolling_origin(months, initial_train, horizon=1, step=1, embargo=...)`. Use the `splits:` dates as the guide: initial training up to 2022-12, tune on 2023, report on 2024+. Choose the embargo so a training label whose 12-month window or ASRS lag overlaps the test month is left out; justify the number and record it.
+- [x] Use the **same rows and same folds for A, A+, A++ and B** (drop a row from all four if any group cannot be built).
+- [x] Collect out-of-sample probabilities per (series, month) and save them to `data/processed/forecast/predictions.csv` (gitignored).
+- [x] Metrics: PR-AUC, ROC-AUC, Brier, **with the base rate printed beside them**. Pooled over series and per category/region. Add a trivial baseline ("same as last month's target" and the always-base-rate predictor) so the numbers have context.
+- [x] Test: no test month is ever in its training months; `assert_time_ordered` holds in every fold; a model fitted on shuffled labels scores about the base rate.
+- [x] `scripts/run_forecast.py` with flags `--k-sd`, `--model {logreg,hgb}`, `--embargo`, `--out-dir`; defaults come from config.
 
 Done when: one command reproduces the A / A+ / A++ results table for both models.
+
+**Result (2026-11-03):** `models.py`, `backtest.py`, `run.py`, `scripts/run_forecast.py`, `tests/test_backtest.py` (17 tests), config
+`predictor.embargo_months/seed/n_boot/models`, decisions D-21 and D-22. Output: `docs/results/phase3_backtest.md`, produced by
+`python scripts/run_forecast.py --include-b` (A, A+, A++ and B, logreg and hgb). The intervals are a bootstrap over whole test
+months (D-22, written before B was run). The script's logic lives in `run.py` and is tested end to end on a synthetic frame
+(synthetic data is used for testing only; every number below is from the real data).
+Test period 2024-01..2026-05: 457 rows, 109 positives, base rate 0.239.
+
+| model | group | PR-AUC [95% CI] | ROC-AUC [95% CI] | Brier [95% CI] |
+|---|---|---|---|---|
+| logreg | A | 0.246 [0.194, 0.339] | 0.504 [0.421, 0.587] | 0.187 [0.157, 0.218] |
+| logreg | A+ | 0.286 [0.209, 0.394] | 0.555 [0.478, 0.638] | 0.184 [0.158, 0.210] |
+| logreg | A++ | 0.258 [0.196, 0.354] | 0.526 [0.452, 0.597] | 0.185 [0.159, 0.214] |
+| logreg | B | 0.254 [0.184, 0.338] | 0.502 [0.418, 0.589] | 0.186 [0.159, 0.213] |
+| hgb | A | 0.273 [0.222, 0.350] | 0.560 [0.513, 0.610] | 0.185 [0.157, 0.214] |
+| hgb | A+ | 0.264 [0.208, 0.348] | 0.543 [0.472, 0.613] | 0.187 [0.159, 0.217] |
+| hgb | A++ | 0.271 [0.201, 0.390] | 0.561 [0.480, 0.645] | 0.184 [0.159, 0.211] |
+| hgb | B | 0.261 [0.189, 0.353] | 0.526 [0.441, 0.601] | 0.186 [0.161, 0.214] |
+| baseline: global train base rate | | 0.219 [0.176, 0.275] | 0.463 [0.402, 0.528] | 0.190 [0.158, 0.222] |
+
+Plain reading: every model is only a little above the 0.239 base rate, and every interval is wide and overlaps the others and
+the baseline, so these pooled numbers do not separate any model from any other. B is not visibly better than A+ (logreg 0.254 vs
+0.286, hgb 0.261 vs 0.264 PR-AUC), but this is not the paired test: that is Phase 4 and it is the comparison that counts.
 
 ## Phase 4 - Comparison tests: B vs A+ and B vs A++ (Day 7-9)
 
