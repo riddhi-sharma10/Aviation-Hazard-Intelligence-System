@@ -34,6 +34,7 @@ Assumes part-time work alongside other coursework.
 - Trend aggregation by region / category / month.
 
 ## Phase 3 - Predictor (Weeks 6-7)
+- **Status (2026-11-03): done by P3 (Riddhi).** Result: B does not beat A+ or A++ in the main run or the sensitivity runs. See `docs/results/phase3_forecast.md` and D-19 to D-25.
 - Build weather + traffic + seasonality features with the lags from D-8.
 - Model A, A+, B, where **B adds the text-classifier signal** (factor shares per region-month).
 - Add **A++ = A+ plus the shares of human-coded factors** as an extra control, so a B gain can't just be the
