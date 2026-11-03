@@ -59,17 +59,21 @@ def _lagged_counts(wide: pd.DataFrame, lag: int, windows: list[int]) -> pd.DataF
 
 def build_features(dataset: pd.DataFrame, wide: pd.DataFrame, weather: pd.DataFrame, bts: pd.DataFrame,
                    shares: pd.DataFrame, cfg: dict, weather_traffic_lag: int | None = None,
-                   asrs_lag: int | None = None) -> tuple[pd.DataFrame, dict[str, list[str]]]:
+                   asrs_lag: int | None = None, exclude_regions: list[str] | None = None,
+                   drop_prefixes: tuple[str, ...] = ()) -> tuple[pd.DataFrame, dict[str, list[str]]]:
     """Return (frame, groups). frame has region, category, month, target and every feature column;
     groups maps "A", "A+", "A++", "B" to their feature columns. The lag arguments exist so the leakage
-    test can break them on purpose; normal callers leave them to the config."""
+    test can break them on purpose; normal callers leave them to the config. `exclude_regions` overrides
+    the config list and `drop_prefixes` removes feature columns by name prefix from every group (D-19
+    sensitivity run: keep Other, drop the weather columns "wx_")."""
     fc = cfg["forecasting"]
     pc = cfg["predictor"]
     wl = fc["weather_traffic_lag_months"] if weather_traffic_lag is None else weather_traffic_lag
     al = (1 + fc["asrs_filing_lag_months"]) if asrs_lag is None else asrs_lag
 
-    rows = dataset[~dataset["region"].isin(pc["exclude_regions"])][KEYS + ["target"]].reset_index(drop=True)
-    wide = wide.loc[:, [c for c in wide.columns if c[0] not in pc["exclude_regions"]]]
+    excluded = pc["exclude_regions"] if exclude_regions is None else exclude_regions
+    rows = dataset[~dataset["region"].isin(excluded)][KEYS + ["target"]].reset_index(drop=True)
+    wide = wide.loc[:, [c for c in wide.columns if c[0] not in excluded]]
 
     # --- Group A: weather and traffic through t-1, seasonality
     wcols = [c for c in weather.columns if c not in ("station", "region", "month", "n_days_observed")]
@@ -96,4 +100,7 @@ def build_features(dataset: pd.DataFrame, wide: pd.DataFrame, weather: pd.DataFr
     groups["A+"] = groups["A"] + list(aplus.columns)
     groups["A++"] = groups["A+"] + gold_cols + ["shares_missing"]
     groups["B"] = groups["A+"] + share_cols + ["shares_missing"]
+    if drop_prefixes:
+        groups = {g: [c for c in cols if not c.startswith(drop_prefixes)] for g, cols in groups.items()}
+        frame = frame.drop(columns=[c for c in frame.columns if c.startswith(drop_prefixes)])
     return frame, groups
