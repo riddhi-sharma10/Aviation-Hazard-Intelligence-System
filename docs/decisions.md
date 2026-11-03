@@ -638,3 +638,15 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   positives), so the result rules out large gains only. This is a negative finding and is reported as one.
 - Not claimed: that the text signal carries no information, or that the forecasts are useless. Label noise (D-17: text-classifier micro F1
   about 0.69 and 0.50 for contributing and human factors), a median of 6 reports per region-month, and one station per region all weaken the signal.
+
+## D-24 Phase 5 sensitivity results (2026-11-03, Riddhi / P3)
+- Status: RESULT. Same code, same paired month-block bootstrap (D-22), same grid. Table: `docs/results/phase5_sensitivity.md`.
+- Variants: k_sd 1.5 (D-4 sensitivity); embargo 1 instead of 6 (less conservative; recent labels were not yet complete at forecast
+  time, so this is optimistic); Other included with every weather column dropped (D-19 sensitivity). The second model family is in every table.
+- B did not beat A+ in any variant. 15 of 16 headline cells (4 variants x 2 families x Brier and PR-AUC) read "no detectable difference", the same as the main run.
+- One cell changed, in the unfavourable direction: with Other included and no weather, logistic-regression B has a worse Brier than A+
+  (+0.0116, 95% CI [0.0024, 0.0213]). The loss is on the six regions' rows (+0.0144), not on Other's (+0.0026); the cause is not established.
+  Other has no rows in `region_month_shares.csv`, so A++ and B carry no share information for its series, so this run cannot test the
+  text signal for Other at all.
+- The k_sd 1.5 run has 62 test positives, below `min_pooled_test_positives` (75), so it is underpowered and read only for direction.
+- Not run: dropping thin regions (Alaskan and Central have no viable series). Conclusion of the main analysis is unchanged: B does not beat A+ (D-23).
