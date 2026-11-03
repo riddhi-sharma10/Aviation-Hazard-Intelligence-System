@@ -52,7 +52,7 @@ match; no NaN or duplicate rows. `tests/test_dataset.py` has 7 tests, including 
 (checked to fail when the rule is removed) and `build_counts` (region pooling, empty months, unresolved airports,
 multi-category reports, out-of-range months). Full suite: 103 passed.
 Output goes to `data/processed/forecast/dataset.csv` (gitignored). `Other` is in this dataset (5 series, 34 test
-positives); the Alaskan/Other decision is still open for Phase 2.
+positives); the Alaskan/Other question was decided in D-19 (both dropped from the comparison).
 
 ## Phase 2 - Features and the leakage test (Day 2-4)
 
@@ -126,7 +126,7 @@ the baseline, so these pooled numbers do not separate any model from any other. 
 File: `src/ahis/forecasting/compare.py`. Test: `tests/test_compare.py`.
 
 - [x] Plug in Model B once Manya's real shares are loaded (the pipeline should already work with A++ on gold shares).
-- [x] Per-test-month (or per series-month) score vectors for each model, then `paired_bootstrap_diff` for **B vs A+** (headline) and **B vs A++**. Also report A+ vs A for context.
+- [x] Per-test-month (or per series-month) score vectors for each model, then a paired bootstrap for **B vs A+** (headline) and **B vs A++**. Also report A+ vs A for context. (Deviation from the plan, decided in D-22: not `ahis.eval.metrics.paired_bootstrap_diff`, which resamples single rows, but a bootstrap over whole test months of the difference of the pooled metric, because series in the same month are not independent.)
 - [x] Choose the unit of resampling and justify it: PR-AUC per test month is very noisy with rare positives, so consider per-series-month Brier / log-loss differences for the paired test and PR-AUC on the pooled set with a block bootstrap by month. Record the choice before looking at the result.
 - [x] Report mean difference, 95% CI and p-value. Read the interval, not only the p-value.
 - [x] Tests: identical score vectors give difference 0; a model with injected signal beats a null model in the test harness (use synthetic data for **testing only**, never for reported numbers).
@@ -184,12 +184,17 @@ The k_sd 1.5 run has only 62 test positives, below the project minimum, so it is
 
 ## Phase 6 - Write-up and wrap-up (Day 10)
 
-- [ ] `docs/results/phase3_forecast.md`: main results table (A, A+, A++, B x two models, with base rate), B vs A+ / B vs A++ table, sensitivity table, a short "what this does and does not show" section.
-- [ ] One-paragraph honest conclusion in `docs/decisions.md`, **whichever way it goes**. "B does not beat A+" is a valid finding. Say the A+ control was kept so the answer is not just "ASRS counts carry the signal". Avoid causal wording.
-- [ ] State the weather limitation: each region's weather is **one airport's weather standing in for the whole region** (one station per region). Also state that Alaskan and Other were dropped (D-19) and that 16 series is only just above the project minimum of 15.
-- [ ] Mention limits plainly: few positives, 109 pooled test positives after D-19, region pooling, filing-volume drop from 2020, label noise (text classifier micro F1 about 0.69 on contributing factors, 0.50 on human factors).
-- [ ] Tick the Phase 3 items in the roadmap / checklist, run `python -m pytest -q`, open the pull request `p3-predictor` into `main`. No CSV goes into git.
-- [ ] Hand Parth/Mehak what Phase 4/5 (assistant, demo) needs: a short list of the strongest/weakest series and where the predictions file is.
+- [x] `docs/results/phase3_forecast.md`: main results table (A, A+, A++, B x two models, with base rate), B vs A+ / B vs A++ table, sensitivity table, a short "what this does and does not show" section.
+- [x] One-paragraph honest conclusion in `docs/decisions.md`, **whichever way it goes**. "B does not beat A+" is a valid finding. Say the A+ control was kept so the answer is not just "ASRS counts carry the signal". Avoid causal wording.
+- [x] State the weather limitation: each region's weather is **one airport's weather standing in for the whole region** (one station per region). Also state that Alaskan and Other were dropped (D-19) and that 16 series is only just above the project minimum of 15.
+- [x] Mention limits plainly: few positives, 109 pooled test positives after D-19, region pooling, filing-volume drop from 2020, label noise (text classifier micro F1 about 0.69 on contributing factors, 0.50 on human factors).
+- [x] Tick the Phase 3 items in the roadmap / checklist (`ROADMAP.md` has no checkboxes, so a status line was added under its Phase 3 heading, and `CLAUDE.md` got a Phase 3 line) and run `python -m pytest -q` (135 passed). No CSV of ours is in git.
+- [ ] **Open the pull request `p3-predictor` into `main`** (Riddhi does this; a description is drafted in the chat). Not done yet.
+- [x] Hand Parth/Mehak what the later phases (assistant, demo) need: where the predictions file is, and a per-series table. The table is given with the warning that it is not a reliable ranking.
+
+**Result (2026-11-03):** `docs/results/phase3_forecast.md` (final write-up, with every limit above) and D-25 in `docs/decisions.md`. The write-up lists the predictions files and has a
+per-series PR-AUC table (A+, both families) with the explicit warning not to present it as strongest/weakest: 25 to 29 test months and 5 to 9 positives per series, and the two
+model families disagree (rank correlation 0.41).
 
 ---
 
@@ -221,8 +226,8 @@ Daily check-in message: what is done, what is blocked, what is needed from whom.
   `data/processed/labels/{labels_long,region_month_shares}.csv`.
 - Month format is `YYYY-MM` everywhere; region key is `region` (e.g. `Alaskan`, `New England`).
 - `weather_region_month.csv` has exactly **one station per region** (8 regions), so no aggregation is needed.
-  It has **no Alaskan and no Other** rows: those series have no weather, so decide (and record) whether to drop
-  them from all four models or keep them with missing weather. The choice must be the same for A, A+, A++ and B.
+  It has **no Alaskan and no Other** rows: those series have no weather. Decided in D-19 (see the last bullets): both are
+  dropped from all four models, with Other run separately as a sensitivity check.
 - `bts_region_month.csv`: `region, month, n_flights, pct_cancelled, pct_arr_del15, mean_*_delay_min`.
 - `sparsity_series.csv` (50 rows = 10 regions x 5 categories) names the region column `airport` (it holds the
   region). There is **no "viable" column**: derive it with the thresholds in `configs/project.yaml` `sparsity:`
