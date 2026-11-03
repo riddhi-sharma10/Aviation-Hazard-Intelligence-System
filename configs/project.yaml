@@ -120,3 +120,14 @@ llm:
   price_output_usd_per_mtok: 0.50
   usd_inr: 95.0
   budget_cap_inr: 2000   # PROPOSED starting cap for the pilot + prompt experiment; raise after the real pilot bill
+
+predictor:
+  # D-19 (2026-11-03): Alaskan (no viable series) and Other (catch-all bucket, no weather station) are left out
+  # of the A / A+ / A++ / B comparison so all four models are fitted on the same rows with real weather.
+  exclude_regions: [Alaskan, Other]
+  weather_path: data/processed/weather_region_month.csv
+  bts_path: data/processed/bts_region_month.csv
+  shares_path: data/processed/labels/region_month_shares.csv
+  # Trailing windows (months) for the lagged raw-ASRS count features of Model A+.
+  count_windows: [3, 6]
+  out_dir: data/processed/forecast
