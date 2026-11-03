@@ -75,7 +75,7 @@ sparsity:
   # D-4 override (2026-10-19): 150 was implicitly calibrated for the original min_viable_series=30
   # (roughly 5 avg elevated test-months per series). Since that bar was halved to 15 for the same
   # reason (region pooling shrank the possible-series universe from ~600 to ~40-50), this scales
-  # the same way: 150 * (15/30) = 75. We're at 118 - well above the scaled bar, not just over it.
+  # the same way: 150 * (15/30) = 75. We were at 118 then, and 143 after the D-7b taxonomy fixes - well above the scaled bar.
   min_pooled_test_positives: 75        # elevated months in the test period, summed over viable series
 
 splits:
