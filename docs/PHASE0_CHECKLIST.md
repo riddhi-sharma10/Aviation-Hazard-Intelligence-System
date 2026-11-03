@@ -38,7 +38,8 @@ Tick items when done. "Kit" means already written and tested on fake data; it st
   Done 2026-10-19: first run NO-GO at airport granularity, 1/600 series viable.
 - [x] If NO-GO: pick the scope reduction (fewer categories, pooled airports, more years) and write down why.
   Done 2026-10-19: FAA-region pooling + top-5 categories + extended range to 2026-05 + rescaled
-  thresholds. Final verdict: **GO** (17 viable series, 7 regions, 118 test positives). See D-2e
+  thresholds. Final verdict: **GO** (first run: 17 viable series, 118 test positives; after the
+  D-7b taxonomy fixes: 21 viable series, 7 regions, 143 test positives). See D-2e and D-7b
   in `docs/decisions.md`.
 - [x] Measure the real ASRS filing lag and update `asrs_filing_lag_months` (D-8). Done 2026-10-19:
   no submission-date field exists in the export, so measured empirically from count ramp-down

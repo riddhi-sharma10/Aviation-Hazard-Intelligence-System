@@ -27,7 +27,7 @@ Reuse: `ahis.forecasting.target.elevated_flags`, `ahis.forecasting.sparsity.mont
 - [x] Put the four Parth files and Manya's `region_month_shares.csv` at the paths above. `python -m pytest -q` should pass (96 passed on 2026-10-28; needed `pip install jsonschema` first).
 - [x] Read (done 2026-10-28): `CLAUDE.md`, the end of `docs/decisions.md` (D-4, D-8, D-17), `src/ahis/forecasting/target.py`, `sparsity.py`, `src/ahis/eval/splits.py`.
 - [x] Inspect the real column names of the weather, BTS, sparsity-series and shares files. Write them down in this file under "Data notes" (the plan assumes region/month keys; confirm the exact names and the month format).
-- [ ] Message Manya: `region_month_shares.csv` loads fine on my machine (722 x 61). (You send this one.)
+- [x] Message Manya: `region_month_shares.csv` loads fine on my machine (722 x 61). (Sent.)
 
 Done when: all files load, the viable series list is printed, and the series count was reproduced by re-running `sparsity_report.py` (21 series, 143 positives).
 
@@ -39,7 +39,7 @@ File: `src/ahis/forecasting/dataset.py` (new). Test: `tests/test_dataset.py`.
 - [x] Compute the target with `elevated_flags(window=12, k_sd=1.0, min_trailing_mean=1.0)` per series. Drop rows where the target is NaN (undefined), never fill them.
 - [x] Keep only the viable series from `sparsity_series.csv`.
 - [x] Output a tidy frame: one row per (region, category, month t) with `target`.
-- [x] Print the base rate per series and pooled. Check it against the sparsity report (the pooled test positives was 118).
+- [x] Print the base rate per series and pooled. Check it against the sparsity report (143 for all 21 viable series; 109 over the 16 series kept after D-19).
 - [x] Tests: NaN target rows are dropped; the grid has no gaps; target for month t does not change if the counts for t+1 onward are altered.
 
 Done when: the dataset builds from real data and the positive counts match the sparsity report.
@@ -216,8 +216,8 @@ Daily check-in message: what is done, what is blocked, what is needed from whom.
   Applying the two thresholds gives **21 viable series over 7 regions, 143 test positives**.
   I re-ran `scripts/sparsity_report.py` on the clean file: it reproduces `sparsity_series.csv` exactly and the
   verdict is GO. The "17 series / 118 positives" in D-2e is **stale**: the later taxonomy fix in D-7b
-  (`atc issue` singular) raised it to 143, as D-7b states. Use 21 and 143. The roadmap and
-  `PHASE2_3_PLAN.md` may still say 118.
+  (`atc issue` singular) raised it to 143, as D-7b states. Use 21 and 143 (109 after D-19). The stale 118 was
+  also corrected in `PHASE0_CHECKLIST.md` and a comment in `configs/project.yaml`; `ROADMAP.md` and `PHASE2_3_PLAN.md` do not contain it.
 - Only 8,864 of 45,725 reports in range (19.4%) have a resolved airport, so the series use that subset.
 - **Decision (D-19, 2026-11-03): Alaskan and Other are dropped** from all four models, so every model is fitted on the
   same rows with real weather. Left: 6 regions, 16 series, 1,334 rows, **109 test positives** (not 140; `Other` carried
