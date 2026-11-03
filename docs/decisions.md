@@ -570,3 +570,96 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - Search: BFS, Dijkstra and A* are hand-written (`src/ahis/graph/search.py`). Two admissible and consistent
   heuristics: cheapest edge into the target, and landmarks (ALT). Tests check A* == Dijkstra == networkx on random graphs.
 - Wording: a path is an association between co-occurring labels, never "causal".
+
+## D-19 Forecast comparison uses 6 regions; Alaskan and Other are dropped (2026-11-03, Riddhi / P3)
+- Status: DECIDED. Applies to the whole A / A+ / A++ / B comparison; all four models are fitted and scored on the same rows.
+- Dropped **Alaskan**: about 37 reports in total, no viable series, 0 test positives, so nothing is lost.
+- Dropped **Other**: it is the catch-all bucket for airports outside our mapped state table (long-tail domestic and international
+  codes, D-2e), not a real region, so no weather station can stand for it. (Reports with no resolved airport are not in any series.)
+  `weather_region_month.csv` has no Other rows either. Keeping it would mean either missing weather for 5 series or
+  models fitted on different rows, which breaks the comparison.
+- Confirmed 2026-11-03: the missing Alaskan and Other weather rows are intentional (data owner). The figure 140 quoted earlier
+  summed all series, not just the viable ones; 109 is the viable-series count.
+- What is left: 6 regions (Eastern, Great Lakes, Northwest Mountain, Southern, Southwest, Western-Pacific), 16 viable series
+  (project minimum 15, so only just above), 1,334 rows, and **109 test positives** (457 test months, test base rate 0.239),
+  still above the minimum of 75. Dropping Other removes 5 series and 34 of the 143 positives from the Phase 0 count.
+  (An earlier note said 140; the dataset gives 109.)
+- Sensitivity (Phase 5): rerun with Other included and the weather columns left out of every model, reported separately and
+  never pooled into the main table.
+- Known limitation, to state in the write-up: each region's weather is one airport's weather (one station per region)
+  standing in for the whole region.
+
+## D-20 Forecast feature design (2026-11-03, Riddhi / P3)
+- Status: DECIDED. Code: `src/ahis/forecasting/features.py`; config: `predictor:` in `configs/project.yaml`.
+- Lags follow D-8: weather and traffic through t-1, every ASRS-derived feature through t-7 (filing lag 6), seasonality as
+  sin/cos of month-of-year. Features for month t never use month t's own count (the target is built from it).
+- Groups are nested on the same rows: A = weather + traffic + seasonality (18); A+ = A + own-series counts at t-7, trailing
+  means of 3 and 6 months ending at t-7, and the region total over the 5 categories (23); A++ = A+ + human-coded factor shares;
+  B = A+ + text-classifier shares. A++ and B have the same 53 features in shape and treat missing shares the same way.
+- Count windows are 3 and 6 (not 12): a 12-month window ending at t-7 is undefined for the first rows (data starts 2018-01).
+- Region-months without a share (region had no resolved-airport report that month) are NaN plus a `shares_missing` flag, never 0.
+  Imputation (training-fold median) happens inside the model pipeline so nothing from the test fold leaks into it.
+- Leakage test: forbidden inputs are replaced by garbage and all earlier-or-equal feature rows must not change; the test also
+  fails on purpose when a lag is removed. Repeated on the real inputs in `scripts/build_features.py`.
+
+## D-21 Backtest design (2026-11-03, Riddhi / P3)
+- Status: DECIDED. Code: `src/ahis/forecasting/backtest.py`, `models.py`; config: `predictor:` in `configs/project.yaml`.
+- Rolling origin, one model per test month, refitted every month, all 16 series pooled into one model. Test = every month after
+  `splits.val_end` (2024-01..2026-05); val = 2023, used only to choose hyperparameters.
+- **Embargo 6 months** (= the ASRS filing lag, D-8): a model for month t trains on months up to t-7. Reason: the label of a recent
+  month is built from a count that is still incomplete when the forecast is made, so those months are not usable training labels.
+  A run with a different embargo is a sensitivity check (`--embargo`).
+- Models: logistic regression (median impute, scale, C in {0.01, 0.1, 1}) and HistGradientBoosting (depth {2,3}, learning
+  rate {0.05, 0.1}). Same grid for every feature group, chosen per model and group by pooled Brier score on val (a proper score,
+  less noisy than PR-AUC with 38 val positives). The test period chooses nothing.
+- Metrics: PR-AUC, ROC-AUC, Brier, always next to the base rate (0.239 in test). References with no model: train base rate
+  (global and per series) and persistence of the label already complete at forecast time (t-7).
+- Model B is built by the same code (`--include-b`). Its run was done after D-22 fixed the resampling unit and the primary metric.
+- First results (A, A+, A++): all barely above the base rate; see `docs/results/phase3_backtest.md`. No intervals yet.
+
+## D-22 Intervals for the backtest tables and the plan for B (2026-11-03, Riddhi / P3)
+- Status: DECIDED before Model B was run, so the choices below do not depend on B's numbers.
+- Intervals on the pooled test metrics (PR-AUC, ROC-AUC, Brier) come from a **bootstrap over test months**: whole months are
+  resampled with replacement (all series of a month stay together, because series in the same month share weather, traffic and
+  seasonality and are not independent), 1,000 resamples, 95% percentile interval. The same month blocks are used for every model.
+- Model B is run with the same grid, the same rows and the same embargo as A+ and A++ (`--include-b`).
+- For the B vs A+ and B vs A++ tests (Phase 4): paired over the same bootstrap month blocks, on the **difference of the pooled
+  metric**. Primary metric: Brier score (a proper score, less noisy than PR-AUC with 109 positives). PR-AUC difference is reported
+  as secondary. A difference whose 95% interval includes 0 is reported as no detectable difference.
+
+## D-23 Phase 4 result: B vs A+ and B vs A++ (2026-11-03, Riddhi / P3)
+- Status: RESULT of the main run (k_sd 1.0, embargo 6, 16 series, 2024-01..2026-05, 457 rows, 109 positives). Sensitivity runs follow.
+- Method as fixed in D-22: paired difference of the pooled metric, bootstrap over whole test months, primary metric Brier.
+- B did not beat A+ (Brier difference logreg +0.0015 [-0.0074, 0.0109], hgb -0.0009 [-0.0075, 0.0060]) and did not beat A++
+  (logreg +0.0010 [-0.0033, 0.0049], hgb +0.0022 [-0.0038, 0.0092]). All 16 intervals (4 pairs x 2 model families x Brier and PR-AUC)
+  include 0, including the context pairs A+ vs A and A++ vs A+.
+- Reading: in this data we found no detectable gain from the text-classifier signal over lagged raw counts or human-coded shares, and
+  none from lagged counts or shares over weather, traffic and seasonality. The Brier intervals are about +-0.01 wide (109
+  positives), so the result rules out large gains only. This is a negative finding and is reported as one.
+- Not claimed: that the text signal carries no information, or that the forecasts are useless. Label noise (D-17: text-classifier micro F1
+  about 0.69 and 0.50 for contributing and human factors), a median of 6 reports per region-month, and one station per region all weaken the signal.
+
+## D-24 Phase 5 sensitivity results (2026-11-03, Riddhi / P3)
+- Status: RESULT. Same code, same paired month-block bootstrap (D-22), same grid. Table: `docs/results/phase5_sensitivity.md`.
+- Variants: k_sd 1.5 (D-4 sensitivity); embargo 1 instead of 6 (less conservative; recent labels were not yet complete at forecast
+  time, so this is optimistic); Other included with every weather column dropped (D-19 sensitivity). The second model family is in every table.
+- B did not beat A+ in any variant. 15 of 16 headline cells (4 variants x 2 families x Brier and PR-AUC) read "no detectable difference", the same as the main run.
+- One cell changed, in the unfavourable direction: with Other included and no weather, logistic-regression B has a worse Brier than A+
+  (+0.0116, 95% CI [0.0024, 0.0213]). The loss is on the six regions' rows (+0.0144), not on Other's (+0.0026); the cause is not established.
+  Other has no rows in `region_month_shares.csv`, so A++ and B carry no share information for its series, so this run cannot test the
+  text signal for Other at all.
+- The k_sd 1.5 run has 62 test positives, below `min_pooled_test_positives` (75), so it is underpowered and read only for direction.
+- Not run: dropping thin regions (Alaskan and Central have no viable series). Conclusion of the main analysis is unchanged: B does not beat A+ (D-23).
+
+## D-25 Phase 3 conclusion: B does not beat A+ (2026-11-03, Riddhi / P3)
+- Status: FINAL for the Phase 3 predictor. Full write-up: `docs/results/phase3_forecast.md`.
+- Across 16 region x category series (6 regions, D-19), 457 test series-months and 109 elevated test months (2024-01..2026-05), a model that adds lagged
+  text-classifier factor shares (B) did not forecast elevated months better than the control that adds only lagged raw ASRS counts (A+), nor better than the
+  control that adds lagged human-coded shares (A++). All paired intervals include 0 (Brier differences about +-0.01), in the main run and in the k_sd 1.5,
+  embargo 1 and Other-included variants; the one variant cell that moved (logistic regression with Other and no weather) moved against B. We also found no
+  detectable gain from raw counts or human-coded shares over weather, traffic and seasonality, and every model was only slightly above the 0.239 base rate, so the
+  forecasts themselves are weak. We kept A+ and A++ so that this answer is not just "ASRS counts or analyst codes already carry the signal". This is a
+  negative result on a small, noisy data set, not proof that the text signal is empty: only gains larger than about 0.01 Brier could have been seen. Limits to quote with it:
+  109 test positives (62 at k_sd 1.5, below the project minimum), 16 series against a minimum of 15, one weather station standing in for each region,
+  noisy shares (median 6 reports per region-month), text-classifier micro F1 about 0.69 and 0.50, Alaskan and Other dropped (D-19), several comparisons without correction.
+  Associations only; nothing here is a causal claim.

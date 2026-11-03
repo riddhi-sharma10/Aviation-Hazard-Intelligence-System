@@ -75,7 +75,7 @@ sparsity:
   # D-4 override (2026-10-19): 150 was implicitly calibrated for the original min_viable_series=30
   # (roughly 5 avg elevated test-months per series). Since that bar was halved to 15 for the same
   # reason (region pooling shrank the possible-series universe from ~600 to ~40-50), this scales
-  # the same way: 150 * (15/30) = 75. We're at 118 - well above the scaled bar, not just over it.
+  # the same way: 150 * (15/30) = 75. We were at 118 then, and 143 after the D-7b taxonomy fixes - well above the scaled bar.
   min_pooled_test_positives: 75        # elevated months in the test period, summed over viable series
 
 splits:
@@ -120,3 +120,28 @@ llm:
   price_output_usd_per_mtok: 0.50
   usd_inr: 95.0
   budget_cap_inr: 2000   # PROPOSED starting cap for the pilot + prompt experiment; raise after the real pilot bill
+
+predictor:
+  # D-19 (2026-11-03): Alaskan (no viable series) and Other (catch-all bucket, no weather station) are left out
+  # of the A / A+ / A++ / B comparison so all four models are fitted on the same rows with real weather.
+  exclude_regions: [Alaskan, Other]
+  weather_path: data/processed/weather_region_month.csv
+  bts_path: data/processed/bts_region_month.csv
+  shares_path: data/processed/labels/region_month_shares.csv
+  # Trailing windows (months) for the lagged raw-ASRS count features of Model A+.
+  count_windows: [3, 6]
+  out_dir: data/processed/forecast
+  # D-21 (2026-11-03): training months stop this many months before each test month, because the labels of the
+  # most recent months are still incomplete when the forecast is made (filing lag, D-8).
+  embargo_months: 6
+  seed: 42
+  # D-22: bootstrap over whole test months for the intervals on the pooled test metrics.
+  n_boot: 1000
+  # Hyperparameters are chosen on the val period only (splits.train_end < month <= splits.val_end), by pooled Brier
+  # score, from the same small grid for every feature group. The test period is never used to choose anything.
+  models:
+    logreg:
+      grid: {C: [0.01, 0.1, 1.0]}
+    hgb:
+      fixed: {max_iter: 100, min_samples_leaf: 20, l2_regularization: 1.0}
+      grid: {max_depth: [2, 3], learning_rate: [0.05, 0.1]}
