@@ -694,3 +694,15 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - **Graph save/load no longer depends on the networkx version** (`edges=` exists only from 3.4): plain JSON written by hand.
   The failing test now passes; 145 tests pass.
 
+## D-28 Graph edges must beat chance: lift filter (2026-11-09, Parth)
+- Status: DONE. Changes D-18's edge rule; `scripts/build_graph.py --min-lift` (default 1.5), `lift` stored on every edge.
+- Problem: the graph kept an edge X -> Y whenever Y co-occurred with X often enough, so very common labels (Human Factors,
+  Procedure) linked to everything (1,245 of 2,352 possible directed edges, 53%).
+- Rule now: also require lift = P(Y|X) / P(Y) >= 1.5, i.e. Y appears with X at least 50% more often than overall. Tried
+  0 / 1.2 / 1.5 / 2.0: 1,245 / 934 / 765 / 569 edges; at 2.0 six labels end up isolated, so 1.5 was chosen.
+- Result: 765 edges (33%), 4 isolated labels. A* (landmarks) still matches Dijkstra's cost on all 50 queries and expands about
+  4x fewer nodes (6.4 vs 25.2); BFS is costlier on 39 of 50. Paths stay about 2 hops long at every setting: with 49 labels
+  that co-occur on real reports the graph is inherently well connected, so density is a property of the data, not only of the
+  filter. The graph is therefore a modest demonstration for A*; its value is the cited supporting ACNs, not path length.
+- Labels used: regenerated locally with `scripts/label_corpus.py` (reproduces Manya's labelling check to within rounding).
+

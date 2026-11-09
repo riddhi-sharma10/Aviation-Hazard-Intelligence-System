@@ -26,14 +26,14 @@ Assumes part-time work alongside other coursework.
 - Error analysis of ~50 mistakes; pick the best free reader for Phases 2-3.
 - Deliverable: a measured F1 table (dev: all readers incl. LLM; eval: all non-LLM readers). Complete gradeable project on its own.
 
-## Phase 2 - Knowledge graph and full-corpus labelling (Weeks 4-5)
+## Phase 2 - Knowledge graph and full-corpus labelling (Weeks 4-5) - DONE (D-17, D-18, D-28)
 - Label every report with the best free reader (seconds to minutes, no usage).
 - Graph from those labels (50-150 nodes); **edge confidence = the classifier's predicted probability**
   (replaces the LLM verification score in the original plan).
 - A* vs Dijkstra vs BFS on path quality and nodes expanded.
 - Trend aggregation by region / category / month.
 
-## Phase 3 - Predictor (Weeks 6-7)
+## Phase 3 - Predictor (Weeks 6-7) - DONE (D-25)
 - **Status (2026-11-03): done by P3 (Riddhi).** Result: B does not beat A+ or A++ in the main run or the sensitivity runs. See `docs/results/phase3_forecast.md` and D-19 to D-25.
 - Build weather + traffic + seasonality features with the lags from D-8.
 - Model A, A+, B, where **B adds the text-classifier signal** (factor shares per region-month).
