@@ -128,11 +128,24 @@ def resolve_node(G: nx.DiGraph, name: str) -> str:
 
 
 def save_graph(G: nx.DiGraph, path: str | Path) -> None:
+    """Plain JSON (nodes and edges with their attributes). Written by hand instead of nx.node_link_data, whose
+    keyword arguments differ between networkx versions (the `edges=` argument only exists from 3.4)."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
+    data = {"directed": True, "graph": dict(G.graph),
+            "nodes": [{"id": n, **attrs} for n, attrs in G.nodes(data=True)],
+            "edges": [{"source": u, "target": v, **attrs} for u, v, attrs in G.edges(data=True)]}
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(nx.node_link_data(G, edges="edges"), f)
+        json.dump(data, f)
 
 
 def load_graph(path: str | Path) -> nx.DiGraph:
     with open(path, encoding="utf-8") as f:
-        return nx.node_link_graph(json.load(f), edges="edges")
+        data = json.load(f)
+    G = nx.DiGraph(**data.get("graph", {}))
+    for n in data["nodes"]:
+        n = dict(n)
+        G.add_node(n.pop("id"), **n)
+    for e in data["edges"]:
+        e = dict(e)
+        G.add_edge(e.pop("source"), e.pop("target"), **e)
+    return G

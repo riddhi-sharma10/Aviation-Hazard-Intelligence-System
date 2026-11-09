@@ -663,3 +663,34 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   109 test positives (62 at k_sd 1.5, below the project minimum), 16 series against a minimum of 15, one weather station standing in for each region,
   noisy shares (median 6 reports per region-month), text-classifier micro F1 about 0.69 and 0.50, Alaskan and Other dropped (D-19), several comparisons without correction.
   Associations only; nothing here is a causal claim.
+
+## D-26 Phase 4: autoencoder feature adds nothing; reader is mildly unstable under rewording (2026-11-04, Parth)
+- Status: RESULT. Write-up: `docs/results/phase4_summary.md`.
+- Autoencoder anomaly score on weather and traffic (expanding-window fit, lagged 1 month, D-8) added to A, A+ and B:
+  no detectable change in Brier or PR-AUC (11 of the 12 ablation intervals include 0; the one slightly worse cell, hgb A+, is not a
+  discovery among 12 tests). Score alone: ROC-AUC 0.516. We keep the module and report the ablation as a negative result.
+- Ablation design: each `_ae` group reuses its twin's hyperparameters (chosen on val for the base group), so a near-tie in
+  the grid cannot decide the comparison. This was added after the first version let twins choose separately.
+- Found while doing it: HistGradientBoosting rows are not reproducible across machines because depth 2 and 3 are within
+  about 0.001 val Brier of each other (hgb A+ test PR-AUC 0.293 here vs 0.264 in Phase 3). Logistic regression reproduces
+  exactly. Phase 3 conclusions are unchanged; hgb numbers should carry that caveat.
+- Robustness audit (rule-based reword / entity swap / typos, 200 dev reports, TF-IDF reader): combined flip rate 12%
+  anomaly, 15% contributing_factor, 4% primary_problem, 25% human_factor; entity swaps are harmless (<= 1.5%). F1 vs ASRS
+  codes changes by about 0.01 or less except primary_problem (+0.03, treated as noise). Human_factor is the least stable axis.
+- Needs for the final report: say the audit is small, rule-based and covers only the TF-IDF reader.
+
+## D-27 Clean-up after the Phase 0-4 audit (2026-11-04, Parth)
+- Status: DONE except the DistilBERT re-run (needs a Colab run).
+- **Prompt-v2 LLM runs removed from the scored set.** Partial v2 runs (`llm_few_shot_v2`, 200 reports; `llm_zero_shot_v2`,
+  125 reports) had been scored into the dev table although D-14/D-15 say v2 was never run. v2 was written after reading dev
+  errors, so it is not a fair test on dev. Files moved (not deleted) to `data/processed/reader/dev_archive/`;
+  `docs/results/phase1_dev_f1_table.md` regenerated without them. The LLM comparison is v1 only, as D-15 says.
+- **DistilBERT run was not a fair test.** The first run used 2 epochs and cut every report to 256 tokens (a quarter of the
+  reports are longer than about 384 words), with no choice of epoch. D-16 therefore does not show that a Transformer cannot beat
+  TF-IDF. Training now uses the full train split, 512 tokens, 4 epochs and keeps the epoch with the best val score
+  (`scripts/run_transformer.py --name distilbert_512`, notebook updated). The old 2-epoch result stays in the tables as
+  `distilbert`. After the new run, D-16 is revisited; the reader is only switched if the new model wins on val and in the paired
+  eval test.
+- **Graph save/load no longer depends on the networkx version** (`edges=` exists only from 3.4): plain JSON written by hand.
+  The failing test now passes; 145 tests pass.
+

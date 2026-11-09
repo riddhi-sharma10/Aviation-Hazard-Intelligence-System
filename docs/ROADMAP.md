@@ -18,7 +18,7 @@ Assumes part-time work alongside other coursework.
 - Extraction schema v1.0 and taxonomy v1 frozen.
 - Deliverable: `PHASE0_CHECKLIST.md` fully ticked, verdict recorded.
 
-## Phase 1 - Reader: who labels the reports best? (Weeks 2-3) - IN PROGRESS
+## Phase 1 - Reader: who labels the reports best? (Weeks 2-3) - DONE (D-16)
 - Locked dev (200) and eval (500) report sets. DONE
 - Baselines: prevalence, keyword rules, TF-IDF classifier, scored on dev and eval. DONE
 - LLM experiment: zero-shot vs few-shot vs structured prompts + verification on the dev set. DONE, closed (D-14, D-15)
@@ -42,7 +42,7 @@ Assumes part-time work alongside other coursework.
 - Rolling-origin backtest with embargo. Paired bootstrap on B - A+.
 - Report the result whichever way it goes, and the sensitivity to the elevated-month threshold (1 SD vs 1.5 SD).
 
-## Phase 4 - Supporting modules (Week 8)
+## Phase 4 - Supporting modules (Week 8) - DONE (D-26)
 - Autoencoder anomaly score as a feature (re-run A/A+/B with it as an ablation). CPU is enough.
 - Robustness audit on the **trained reader**: reword ~200 reports and swap irrelevant entities (rule-based or with a
   free local paraphrase model), then report the label flip rate.
