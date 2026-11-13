@@ -1,6 +1,6 @@
 # Phase 5 work plan: the Assistant (three people, in parallel)
 
-Phases 0 to 3 are done (Phase 4, the autoencoder and robustness audit, is not started and does not block this). Phase 5 builds a grounded
+Phases 0 to 4 are done (Phase 4, the autoencoder ablation and robustness audit, was finished by Parth on 2026-11-09, D-26). Phase 5 builds a grounded
 assistant over what we already produced: the labelled reports, the knowledge graph and the forecast results. Source: `docs/ROADMAP.md` Phase 5.
 
 Rules for everyone (from `CLAUDE.md` and D-15):
@@ -12,7 +12,7 @@ Rules for everyone (from `CLAUDE.md` and D-15):
 - **Never tune on `configs/eval_sets/eval_acns.txt`.** Tune thresholds on dev questions, then freeze them before scoring the test questions.
 - **Never report numbers from synthetic data.** Synthetic or stub files are for testing code only.
 - No CSV, index or embedding file goes into git (`data/` is gitignored). Share big files over Drive, as before.
-- Write every decision in `docs/decisions.md`. IDs are reserved so we do not collide: **D-26 Manya, D-27 Mehak, D-28 Riddhi**.
+- Write every decision in `docs/decisions.md`. D-26 to D-28 are already used (Parth, Phase 4 and graph clean-up), so IDs are reserved from D-29 so we do not collide: **D-29 Manya, D-30 Mehak, D-31 Riddhi**.
 - Add a test with every new function in `src/`. `python -m pytest -q` must pass before every push.
 - Work in small commits straight to `main`; run `git pull --rebase` before each push. Each person mostly adds new files, so merges should not conflict.
 
@@ -61,11 +61,11 @@ Mehak also keeps a tiny `tests/` fixture with hand-made `Evidence` objects so Ma
 
 ---
 
-## Manya: retrieval, index and the refusal rule (decision D-26)
+## Manya: retrieval, index and the refusal rule (decision D-29)
 
 You own the labelled corpus, so you build the search over it.
 
-1. **Choose the embedding model** (a small `sentence-transformers` model such as MiniLM; check the size and CPU speed) and record the choice and why in D-26.
+1. **Choose the embedding model** (a small `sentence-transformers` model such as MiniLM; check the size and CPU speed) and record the choice and why in D-29.
    `sentence-transformers` and `faiss` already import on our machines; add `sentence-transformers` and `faiss-cpu` to `requirements.txt`. The model weights download
    once from Hugging Face (free), so do that first run with internet.
 2. **Build the index:** `scripts/build_index.py` reads `narrative` and `acn` from `data/interim/asrs_clean.csv`, embeds all usable reports once (expect a long CPU run, so make
@@ -74,7 +74,7 @@ You own the labelled corpus, so you build the search over it.
 3. **`src/ahis/assistant/retrieval.py`:** `search()` with optional filters (region, month range, a label or hazard category). Return the ACN, score, a short snippet, and both the human
    codes and predicted labels, so Riddhi's checker can use them. A filter that matches nothing returns an empty list, not an error.
 4. **Refusal rule:** `enough_evidence()` says no when there are too few hits, or the best score is below a threshold. Choose the thresholds on the dev questions only (see Riddhi's
-   question set), freeze them, and write them in D-26. Put them in the `assistant:` section of `configs/project.yaml`, not in code.
+   question set), freeze them, and write them in D-29. Put them in the `assistant:` section of `configs/project.yaml`, not in code.
 5. **Retrieval check:** for queries that name a label ("fatigue", "ATC issue"), what share of the top-k reports carry that label in the **human** codes? Report it per label with a
    bootstrap interval in `docs/results/phase5_retrieval.md`. Say plainly where it is poor.
 6. **Tests:** index and metadata rows line up; filters work; an empty filter returns no hits; the refusal rule triggers on a nonsense query (use a tiny hand-made corpus, never real numbers).
@@ -82,16 +82,17 @@ You own the labelled corpus, so you build the search over it.
 
 Done when: the index builds from the real corpus, `search()` and `enough_evidence()` work, the retrieval check is written, tests pass, and Mehak and Riddhi confirm they can call it.
 
-## Mehak: graph evidence, question router and answer builder (decision D-27)
+## Mehak: graph evidence, question router and answer builder (decision D-30)
 
 You own the graph, and you build the part that turns a question into an answer.
 
 1. **Day 1:** push `types.py` (above) and a few hand-made `Evidence` fixtures.
-2. **Graph file:** regenerate it with `python scripts/build_graph.py` (it needs `labels_long.csv` and `asrs_clean.csv`; the graph JSON is not on disk right now). Keep `min_support` 20 (D-18).
+2. **Graph file:** regenerate it with `python scripts/build_graph.py` (it needs `labels_long.csv` and `asrs_clean.csv`; the graph JSON is not on disk right now). Keep `min_support` 20 (D-18) and the lift filter `--min-lift 1.5` (D-28, the default), which gives 765 edges and 4 isolated labels. Pull
+   `main` first: the lift filter was added on 2026-11-09, so an older graph file would have the earlier 1,241-edge version and different paths.
 3. **`src/ahis/assistant/graph_evidence.py`:** `link(source, target)` uses `build.resolve_node`, runs `search.astar_landmarks` and `search.explain_path`, and returns the path with each step's
    `cond_prob`, `n_acns` and supporting ACNs. Unknown label names, or no path, return `None` (never a guessed path). Always attach `ASSOCIATION_NOTE`.
 4. **`src/ahis/assistant/router.py`:** a rule-based router (keywords and label-name matching, no LLM) that decides which of the three question types it is: report lookup, link between
-   two labels, or forecast. Unknown or mixed questions go to a clear "I can't answer that" path. Write the rules down in D-27.
+   two labels, or forecast. Unknown or mixed questions go to a clear "I can't answer that" path. Write the rules down in D-30.
 5. **`src/ahis/assistant/compose.py`:** `answer(question) -> Answer`. Fixed templates, one per evidence kind. Every sentence names its evidence (ACNs, path, forecast row). Calls Manya's
    `enough_evidence()` and refuses when it says no, and when the router cannot place the question. Wording rules: "associated with", never "causes"; forecasts always show the base rate.
 6. **`scripts/ask.py`:** a command-line way to ask one question and print the answer and its citations. This is the basis of the Phase 7 demo.
@@ -101,13 +102,16 @@ You own the graph, and you build the part that turns a question into an answer.
 
 Done when: `python scripts/ask.py "<question>"` works for all three question types and for a refusal, and tests pass.
 
-## Riddhi: forecast evidence, citation checker, evaluation and write-up (decision D-28)
+## Riddhi: forecast evidence, citation checker, evaluation and write-up (decision D-31)
 
 You own the forecast results and the evaluation statistics, so you do the forecast piece and the part that measures whether the assistant is any good.
 
-1. **Regenerate the predictions:** `python scripts/run_forecast.py --include-b` (writes `data/processed/forecast/predictions.csv`).
+1. **Get the predictions file.** `data/processed/forecast/predictions.csv` is gitignored and is **not on Manya's or Mehak's machines** (checked 2026-11-13). Best option: zip your original
+   file and share it over Drive, so everyone shows the same numbers. Fallback: `python scripts/run_forecast.py --include-b` regenerates it, but D-26 found that HistGradientBoosting
+   results are not reproducible across machines (depth 2 and 3 are within 0.001 val Brier, so another machine can pick the other one; hgb A+ PR-AUC was 0.293 on one machine and 0.264 on
+   another). Logistic regression reproduces exactly. So a regenerated file can differ from the Phase 3 tables for hgb; if so, say which file the assistant reads.
 2. **`src/ahis/assistant/forecast_evidence.py`:** `lookup(region, category, month)` returns the model's probability, the actual outcome, the base rate, and the standing caveat. Decide which
-   model and group to show and record it in D-28; the A+ control (both families) is the least biased choice, since showing B alone would favour the text signal. Only the 16 series and the
+   model and group to show and record it in D-31; the A+ control (both families) is the least biased choice, since showing B alone would favour the text signal. Only the 16 series and the
    test months 2024-01 to 2026-05 exist. Anything else (Alaskan, Other, a month outside the range, a future month) returns `None` and the assistant must say why, not invent a number.
    Never rank series (see the per-series warning in `phase3_forecast.md`).
 3. **Question set, written first:** about 50 questions, tagged answerable (report lookup, link, forecast) or unanswerable (no evidence, unknown label, out-of-range month, a causal
@@ -136,7 +140,7 @@ Done when: the question set is committed, `eval_assistant.py` produces the resul
 | 2 | build the index (long run, resumable) | `graph_evidence.link()` and tests | commit the question set (dev and test split) |
 | 3 to 4 | `search()`, filters, `enough_evidence()` | router and templates, `compose.answer()` | `forecast_evidence.lookup()`, `verify.check()` |
 | 5 | retrieval check, tune thresholds on dev questions | `scripts/ask.py`, tune router rules on dev questions | evaluation script, run on dev questions |
-| 6 | freeze thresholds, write D-26 | freeze rules, write D-27 | hand-check 30 citations, write D-28 |
+| 6 | freeze thresholds, write D-29 | freeze rules, write D-30 | hand-check 30 citations, write D-31 |
 | 7 | help review and fix failures | optional Ollama layer if time | run the test questions once, write `phase5_assistant.md` |
 
 Code freeze for the project is Dec 10 (`docs/PHASE2_3_PLAN.md`); Phase 5 should be finished well before that so Phase 7 integration has time.
