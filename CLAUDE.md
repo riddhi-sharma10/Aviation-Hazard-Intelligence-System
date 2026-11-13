@@ -36,7 +36,7 @@ the comparison (D-19).
 - `configs/taxonomy_v1.yaml` - FROZEN label sets (D-7b). `configs/eval_sets/` - locked Phase 1 ACN lists (D-10).
 - `schemas/` - extraction record JSON Schema (v1.0, FROZEN)
 - `scripts/` - CLIs: `load_asrs.py`, `load_weather.py`, `load_bts.py`, `sparsity_report.py`, `estimate_cost.py`,
-  `make_eval_sets.py`, `run_baselines.py`, `run_extraction.py`, `run_transformer.py`, `error_sample.py`, `ceiling.py`, `score_reader.py`, `validate_records.py`,
+  `make_eval_sets.py`, `run_baselines.py`, `run_extraction.py`, `run_transformer.py`, `error_sample.py`, `ceiling.py`, `run_autoencoder.py`, `run_robustness.py`, `score_reader.py`, `validate_records.py`,
   `make_synthetic_asrs.py`
 - `data/` - gitignored except `.gitkeep`. Never commit raw ASRS/NOAA/BTS downloads or API keys.
 - `tests/` - `python -m pytest -q` must pass before any commit

@@ -1,9 +1,9 @@
-"""Phase 1: fine-tune DistilBERT on a train subset (locally, free) and predict the dev and eval sets.
+"""Phase 1: fine-tune DistilBERT (free; use a GPU such as Colab) and predict the dev and eval sets.
 
-    python3 scripts/run_transformer.py --train-size 6000 --epochs 2
+    python3 scripts/run_transformer.py --name distilbert_512 --max-len 512 --epochs 4
 
-Writes data/processed/reader/<set>/distilbert.jsonl. Score with scripts/score_reader.py.
-Thresholds are tuned on a val subset, never on eval.
+Writes data/processed/reader/<set>/<name>.jsonl. Score with scripts/score_reader.py.
+After every epoch the val set picks the best epoch and the thresholds; dev and eval are never used for tuning.
 """
 
 from __future__ import annotations
@@ -26,10 +26,11 @@ from ahis.reader.transformer import TransformerReader  # noqa: E402
 def main() -> None:
     cfg = load_config()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--train-size", type=int, default=6000)
-    ap.add_argument("--val-size", type=int, default=1000)
-    ap.add_argument("--epochs", type=int, default=2)
-    ap.add_argument("--max-len", type=int, default=256)
+    ap.add_argument("--train-size", type=int, default=100000, help="cap; default uses the whole train split")
+    ap.add_argument("--val-size", type=int, default=100000, help="cap; default uses the whole val split")
+    ap.add_argument("--epochs", type=int, default=4)
+    ap.add_argument("--max-len", type=int, default=512)
+    ap.add_argument("--name", default="distilbert_512")
     a = ap.parse_args()
 
     seed = cfg["extraction"]["random_seed"]
@@ -47,10 +48,10 @@ def main() -> None:
     print(f"train {len(tr):,}, val {len(va):,}, epochs {a.epochs}, max_len {a.max_len}", flush=True)
 
     t0 = time.time()
-    model = TransformerReader(labels, max_len=a.max_len, seed=seed).fit(
+    model = TransformerReader(labels, max_len=a.max_len, seed=seed, name=a.name).fit(
         tr["narrative"].tolist(), gold_tr, va["narrative"].tolist(), gold_va, epochs=a.epochs,
         log=lambda m: print(m, flush=True))
-    print(f"fit in {time.time() - t0:.0f}s, thresholds {model.threshold}", flush=True)
+    print(f"fit in {time.time() - t0:.0f}s, best epoch {model.best_epoch}, thresholds {model.threshold}", flush=True)
     out_dir = resolve(cfg["extraction"]["out_dir"])
     for set_name, frame in sets.items():
         preds = model.predict(frame["narrative"].tolist())

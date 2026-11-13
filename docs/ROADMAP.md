@@ -18,7 +18,7 @@ Assumes part-time work alongside other coursework.
 - Extraction schema v1.0 and taxonomy v1 frozen.
 - Deliverable: `PHASE0_CHECKLIST.md` fully ticked, verdict recorded.
 
-## Phase 1 - Reader: who labels the reports best? (Weeks 2-3) - IN PROGRESS
+## Phase 1 - Reader: who labels the reports best? (Weeks 2-3) - DONE (D-16)
 - Locked dev (200) and eval (500) report sets. DONE
 - Baselines: prevalence, keyword rules, TF-IDF classifier, scored on dev and eval. DONE
 - LLM experiment: zero-shot vs few-shot vs structured prompts + verification on the dev set. DONE, closed (D-14, D-15)
@@ -26,14 +26,14 @@ Assumes part-time work alongside other coursework.
 - Error analysis of ~50 mistakes; pick the best free reader for Phases 2-3.
 - Deliverable: a measured F1 table (dev: all readers incl. LLM; eval: all non-LLM readers). Complete gradeable project on its own.
 
-## Phase 2 - Knowledge graph and full-corpus labelling (Weeks 4-5)
+## Phase 2 - Knowledge graph and full-corpus labelling (Weeks 4-5) - DONE (D-17, D-18, D-28)
 - Label every report with the best free reader (seconds to minutes, no usage).
 - Graph from those labels (50-150 nodes); **edge confidence = the classifier's predicted probability**
   (replaces the LLM verification score in the original plan).
 - A* vs Dijkstra vs BFS on path quality and nodes expanded.
 - Trend aggregation by region / category / month.
 
-## Phase 3 - Predictor (Weeks 6-7)
+## Phase 3 - Predictor (Weeks 6-7) - DONE (D-25)
 - **Status (2026-11-03): done by P3 (Riddhi).** Result: B does not beat A+ or A++ in the main run or the sensitivity runs. See `docs/results/phase3_forecast.md` and D-19 to D-25.
 - Build weather + traffic + seasonality features with the lags from D-8.
 - Model A, A+, B, where **B adds the text-classifier signal** (factor shares per region-month).
@@ -42,7 +42,7 @@ Assumes part-time work alongside other coursework.
 - Rolling-origin backtest with embargo. Paired bootstrap on B - A+.
 - Report the result whichever way it goes, and the sensitivity to the elevated-month threshold (1 SD vs 1.5 SD).
 
-## Phase 4 - Supporting modules (Week 8)
+## Phase 4 - Supporting modules (Week 8) - DONE (D-26)
 - Autoencoder anomaly score as a feature (re-run A/A+/B with it as an ablation). CPU is enough.
 - Robustness audit on the **trained reader**: reword ~200 reports and swap irrelevant entities (rule-based or with a
   free local paraphrase model), then report the label flip rate.

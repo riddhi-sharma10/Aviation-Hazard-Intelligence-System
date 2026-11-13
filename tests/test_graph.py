@@ -170,3 +170,26 @@ def test_compare_queries_and_summary():
     for a in ("dijkstra", "astar_min_in_edge", "astar_landmarks"):
         assert summ[a]["cost_worse_than_dijkstra"] == 0
     assert "| dijkstra |" in compare.to_markdown(rows, summ, "note")
+
+
+def test_min_lift_drops_edges_that_are_only_common_labels():
+    """Y is in every report, so P(Y|X) = 1 but lift = 1: no better than chance. Z only goes with X: lift > 1."""
+    rows = []
+    for i in range(10):
+        acn = str(1000 + i)
+        rows.append((acn, "anomaly", "Y", 1.0, 1))
+        if i < 5:
+            rows.append((acn, "anomaly", "X", 1.0, 1))
+            rows.append((acn, "anomaly", "Z", 1.0, 1))
+        if i >= 5:
+            rows.append((acn, "anomaly", "W", 1.0, 1))
+    long = pd.DataFrame(rows, columns=build.LABEL_COLUMNS)
+    long["label"] = long["label"].map(lambda v: {"X": "Aircraft Equipment", "Y": "Conflict", "Z": "ATC Issue",
+                                                 "W": "Ground Excursion"}[v])
+    plain = build.build_graph(long, [], min_support=2, min_cond_prob=0)
+    lifted = build.build_graph(long, [], min_support=2, min_cond_prob=0, min_lift=1.2)
+    x, y, z = ("anomaly:Aircraft Equipment", "anomaly:Conflict", "anomaly:ATC Issue")
+    assert plain.has_edge(x, y) and plain.has_edge(x, z)
+    assert not lifted.has_edge(x, y) and lifted.has_edge(x, z)
+    assert lifted[x][z]["lift"] == pytest.approx(2.0) and plain[x][y]["lift"] == pytest.approx(1.0)
+    assert lifted.number_of_edges() < plain.number_of_edges()

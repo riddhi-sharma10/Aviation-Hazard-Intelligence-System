@@ -1,0 +1,30 @@
+# Known limitations (Phases 0-4): state these in the final report
+
+Written 2026-11-04 after the audit. Each item says what it affects and what we did about it.
+
+1. **The Phase 0 go/no-go was passed after the thresholds were lowered (D-4).** The first check at airport level was NO-GO
+   (1 of 600 series viable). We then pooled airports into FAA regions and lowered the thresholds (30 -> 15 viable series,
+   150 -> 75 pooled test positives, 8 -> 5 regions). The final dataset has 16 series (minimum 15) and 109 test positives; at
+   k_sd 1.5 only 62 (below 75). Meaning: the B vs A+ test has little power and can only see Brier gains larger than about 0.01.
+   Say "no detectable gain", never "no signal".
+2. **Weather is one airport per region.** `weather_region_month.csv` uses one station (ORD, EWR, DEN, CLT, IAH, SFO, STL, BOS)
+   to stand for a whole FAA region; the loader's own note says it should become a multi-station average. Model A (and
+   therefore A+, A++, B, which all contain A) uses this weaker input. It affects all four models alike, so B vs A+ is not
+   biased by it, but absolute forecast quality is limited. Not fixed (needs a new data download).
+3. **Alaskan and Other are excluded from the main comparison (D-19).** Alaskan: about 37 reports, no viable series. Other (86% of
+   reports) is the bucket of reports with no identifiable airport, so it has no weather. A sensitivity run keeps Other without
+   weather (D-24).
+4. **Tree-model (HistGradientBoosting) results depend on the machine.** The validation scores of the depth-2 and depth-3 settings
+   differ by about 0.001, so another machine can pick the other setting (A+ hgb test PR-AUC 0.293 vs 0.264). Quote hgb numbers
+   from one fixed run and say so. Logistic regression reproduces exactly. Conclusions do not change.
+5. **Human ASRS codes are the gold labels and are noisy.** Human-factor labels are inferred by analysts, not stated in the text,
+   so the human_factor axis is capped well below 1.0 (best micro F1 about 0.53). The human ceiling estimate was not measured.
+6. **The LLM was tested on the 200-report dev set only, with prompt v1** (D-14, D-15). It was not run on the 500-report eval set
+   and not at scale (zero-expense rule). Partial prompt-v2 runs were removed from the tables (D-27).
+7. **Reader comparison:** TF-IDF is the reader. The fair DistilBERT run (full train, 512 tokens, 4 epochs) is pending (D-27);
+   until it is scored, do not claim a Transformer cannot beat TF-IDF.
+8. **Robustness audit is small and rule-based** (200 dev reports, TF-IDF reader only), see `results/phase4_summary.md`.
+9. **Graph edges show association, not causation** (CLAUDE.md). Paths come from co-occurrence of classifier labels.
+10. **The knowledge graph is dense even after the lift filter** (765 of 2,352 possible edges, paths about 2 hops, D-28). With 49 labels
+    that co-occur on real reports this is a property of the data. A* is correct and expands about 4x fewer nodes than Dijkstra, but the graph
+    is a modest demonstration; its value is the supporting ACNs on each edge.

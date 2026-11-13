@@ -145,3 +145,8 @@ predictor:
     hgb:
       fixed: {max_iter: 100, min_samples_leaf: 20, l2_regularization: 1.0}
       grid: {max_depth: [2, 3], learning_rate: [0.05, 0.1]}
+  # Phase 4: autoencoder anomaly score on weather and traffic (an extra feature for the ablation).
+  autoencoder:
+    hidden: [8, 3, 8]
+    min_history_months: 24     # a region's first months get no score (the model has not seen enough history)
+    max_iter: 600

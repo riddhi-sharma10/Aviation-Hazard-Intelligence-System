@@ -1,78 +1,69 @@
 # Phase 2: search comparison
 
-Graph: 49 nodes, 1241 directed edges. 50 query pairs (seed 42), multi-hop pairs first. Edge cost = -log P(Y|X). Paths show association, not causation.
+Graph: 49 nodes, 765 directed edges. 50 query pairs (seed 42), multi-hop pairs first. Edge cost = -log P(Y|X). Paths show association, not causation.
 
-Built from the real out-of-fold TF-IDF labels (`labels_long.csv`, 51,319 reports) plus gold hazard-category rows (D-18).
-`min_support` 20, `min_cond_prob` 0.05.
-
-**Reading.** All three cost-aware searches return identical costs on all 50 queries (A* is optimal, as the tests also
-show). BFS finds a path with fewer hops but a costlier one on 36 of 50 queries (mean cost 3.99 vs 3.43), because it ignores
-edge strength. The landmark A* expands about 5x fewer nodes than Dijkstra (7.4 vs 34.4); the cheapest-edge heuristic helps
-only modestly (26.6). BFS is the fastest in wall time because the graph is tiny (49 nodes) and it does no cost bookkeeping.
-Runtime differences here are microseconds and mostly reflect Python overhead, so the nodes-expanded column is the fair
-comparison. The graph is dense (1,241 of 2,352 possible directed edges), so most paths are 1 to 3 hops. A path is an
-association between co-occurring labels, not evidence of causation.
+Built from the real out-of-fold TF-IDF labels (`labels_long.csv`) plus gold hazard-category rows (D-18). Every edge has at least 20 supporting reports, P(Y|X) >= 0.05 and lift >= 1.50 (D-28). The graph stays dense (33% of possible directed edges) because 49 labels that co-occur on real reports are inherently well connected; paths are 2 hops on average.
 
 ## Summary (mean over queries)
 
 | algorithm | mean path cost | mean hops | mean nodes expanded | mean runtime (us) | queries with cost > Dijkstra |
 |---|---|---|---|---|---|
-| bfs | 3.994 | 2.20 | 34.5 | 99.3 | 36 |
-| dijkstra | 3.428 | 2.34 | 34.4 | 528.7 | 0 |
-| astar_min_in_edge | 3.428 | 2.34 | 26.6 | 419.8 | 0 |
-| astar_landmarks | 3.428 | 2.34 | 7.4 | 331.4 | 0 |
+| bfs | 3.162 | 2.20 | 27.9 | 15.4 | 39 |
+| dijkstra | 2.596 | 2.24 | 25.2 | 70.0 | 0 |
+| astar_min_in_edge | 2.596 | 2.24 | 20.1 | 56.7 | 0 |
+| astar_landmarks | 2.596 | 2.24 | 6.4 | 54.7 | 0 |
 
 ## Per query (cost / hops / nodes expanded)
 
 | source -> target | bfs | dijkstra | astar_min_in_edge | astar_landmarks |
 |---|---|---|---|---|
-| ATC Issue -> MEL | 6.164 / 3 / 43 | 6.145 / 4 / 42 | 6.145 / 4 / 41 | 6.145 / 4 / 15 |
-| ATC Equipment / Nav Facility / Buildings -> Deviation - Speed | 3.832 / 2 / 37 | 2.682 / 2 / 36 | 2.682 / 2 / 21 | 2.682 / 2 / 5 |
-| MEL -> Fatigue | 5.719 / 3 / 43 | 5.719 / 3 / 43 | 5.719 / 3 / 42 | 5.719 / 3 / 6 |
-| equipment_problem -> airspace_atc_conflict | 3.115 / 2 / 26 | 1.727 / 2 / 12 | 1.727 / 2 / 11 | 1.727 / 2 / 7 |
-| Conflict -> Chart or Publication | 3.156 / 2 / 32 | 3.144 / 2 / 35 | 3.144 / 2 / 17 | 3.144 / 2 / 10 |
-| Manuals -> Airport | 2.561 / 2 / 31 | 1.690 / 2 / 29 | 1.690 / 2 / 24 | 1.690 / 2 / 5 |
-| Environment - Non Weather Related -> Physiological - Other | 4.025 / 2 / 39 | 4.025 / 2 / 40 | 4.025 / 2 / 32 | 4.025 / 2 / 3 |
-| airspace_atc_conflict -> Manuals | 5.445 / 2 / 39 | 5.069 / 3 / 40 | 5.069 / 3 / 35 | 5.069 / 3 / 11 |
-| MEL -> Chart or Publication | 4.658 / 2 / 35 | 2.606 / 2 / 34 | 2.606 / 2 / 15 | 2.606 / 2 / 6 |
-| Ground Event / Encounter -> Fatigue | 7.450 / 3 / 42 | 6.783 / 3 / 43 | 6.783 / 3 / 42 | 6.783 / 3 / 8 |
-| Staffing -> Manuals | 2.783 / 2 / 39 | 2.783 / 2 / 39 | 2.783 / 2 / 26 | 2.783 / 2 / 4 |
-| ATC Issue -> Deviation - Speed | 3.573 / 2 / 37 | 3.441 / 2 / 37 | 3.441 / 2 / 21 | 3.441 / 2 / 8 |
-| Staffing -> Ground Incursion | 2.312 / 2 / 30 | 2.312 / 2 / 36 | 2.312 / 2 / 28 | 2.312 / 2 / 7 |
-| Flight Deck/Cabin/Aircraft Event -> Ground Excursion | 3.694 / 2 / 33 | 3.694 / 2 / 35 | 3.694 / 2 / 25 | 3.694 / 2 / 7 |
-| Human Factors -> Manuals | 4.847 / 2 / 39 | 4.847 / 2 / 40 | 4.847 / 2 / 34 | 4.847 / 2 / 4 |
-| Incorrect / Not Installed / Unavailable Part -> ATC Issue | 2.879 / 2 / 14 | 0.994 / 2 / 18 | 0.994 / 2 / 15 | 0.994 / 2 / 5 |
-| Fatigue -> Other / Unknown | 3.296 / 2 / 42 | 3.296 / 2 / 41 | 3.296 / 2 / 17 | 3.296 / 2 / 4 |
-| Staffing -> Other / Unknown | 2.709 / 2 / 40 | 2.709 / 2 / 38 | 2.709 / 2 / 13 | 2.709 / 2 / 5 |
-| Deviation / Discrepancy - Procedural -> Staffing | 5.083 / 2 / 40 | 5.083 / 2 / 41 | 5.083 / 2 / 32 | 5.083 / 2 / 6 |
-| runway_ground_safety -> Human-Machine Interface | 3.537 / 2 / 35 | 2.640 / 2 / 31 | 2.640 / 2 / 27 | 2.640 / 2 / 15 |
-| airspace_atc_conflict -> Troubleshooting | 3.035 / 2 / 34 | 1.995 / 2 / 23 | 1.995 / 2 / 18 | 1.995 / 2 / 9 |
-| Ground Incursion -> Fatigue | 7.908 / 4 / 43 | 6.605 / 4 / 43 | 6.605 / 4 / 42 | 6.605 / 4 / 11 |
-| ATC Issue -> Other / Unknown | 4.546 / 2 / 40 | 4.210 / 2 / 38 | 4.210 / 2 / 23 | 4.210 / 2 / 7 |
-| Software and Automation -> Flight Deck/Cabin/Aircraft Event | 2.489 / 2 / 33 | 2.489 / 2 / 35 | 2.489 / 2 / 35 | 2.489 / 2 / 3 |
-| Deviation - Track / Heading -> Staffing | 5.265 / 2 / 37 | 4.679 / 3 / 41 | 4.679 / 3 / 34 | 4.679 / 3 / 18 |
-| Physiological - Other -> Airport | 2.780 / 2 / 31 | 2.780 / 2 / 32 | 2.780 / 2 / 28 | 2.780 / 2 / 11 |
-| ATC Equipment / Nav Facility / Buildings -> Other / Unknown | 3.509 / 2 / 39 | 3.317 / 2 / 38 | 3.317 / 2 / 22 | 3.317 / 2 / 5 |
-| Other / Unknown -> MEL | 4.743 / 3 / 42 | 4.743 / 3 / 42 | 4.743 / 3 / 40 | 4.743 / 3 / 5 |
-| Incorrect / Not Installed / Unavailable Part -> Airspace Structure | 2.448 / 2 / 31 | 1.752 / 2 / 26 | 1.752 / 2 / 23 | 1.752 / 2 / 6 |
-| Equipment / Tooling -> Flight Deck/Cabin/Aircraft Event | 2.220 / 2 / 13 | 2.217 / 3 / 34 | 2.217 / 3 / 34 | 2.217 / 3 / 4 |
-| Ground Excursion -> Airspace Structure | 3.881 / 2 / 34 | 2.354 / 3 / 31 | 2.354 / 3 / 27 | 2.354 / 3 / 8 |
-| Situational Awareness -> Ground Excursion | 3.197 / 2 / 38 | 3.197 / 2 / 34 | 3.197 / 2 / 22 | 3.197 / 2 / 3 |
-| Deviation - Altitude -> Physiological - Other | 5.032 / 3 / 41 | 4.511 / 3 / 39 | 4.511 / 3 / 34 | 4.511 / 3 / 10 |
-| Incorrect / Not Installed / Unavailable Part -> Time Pressure | 1.636 / 2 / 26 | 0.898 / 2 / 16 | 0.898 / 2 / 14 | 0.898 / 2 / 4 |
-| Physiological - Other -> Training / Qualification | 2.600 / 2 / 28 | 2.350 / 2 / 27 | 2.350 / 2 / 25 | 2.350 / 2 / 6 |
-| ATC Equipment / Nav Facility / Buildings -> Ground Incursion | 2.530 / 2 / 29 | 2.270 / 2 / 35 | 2.270 / 2 / 25 | 2.270 / 2 / 7 |
-| Aircraft Equipment -> Airport | 4.715 / 2 / 32 | 2.916 / 2 / 30 | 2.916 / 2 / 26 | 2.916 / 2 / 7 |
-| altitude_track_deviation -> Company Policy | 3.290 / 2 / 34 | 2.616 / 2 / 30 | 2.616 / 2 / 29 | 2.616 / 2 / 16 |
-| Flight Deck/Cabin/Aircraft Event -> ATC Issue | 3.253 / 2 / 23 | 1.870 / 2 / 21 | 1.870 / 2 / 20 | 1.870 / 2 / 10 |
-| Software and Automation -> Ground Excursion | 5.067 / 3 / 42 | 3.146 / 3 / 37 | 3.146 / 3 / 27 | 3.146 / 3 / 12 |
-| Other / Unknown -> Deviation - Track / Heading | 2.614 / 2 / 15 | 2.196 / 2 / 32 | 2.196 / 2 / 20 | 2.196 / 2 / 6 |
-| Software and Automation -> Human-Machine Interface | 2.375 / 2 / 28 | 1.405 / 2 / 22 | 1.405 / 2 / 15 | 1.405 / 2 / 3 |
-| equipment_problem -> Fatigue | 7.046 / 3 / 42 | 7.046 / 3 / 43 | 7.046 / 3 / 39 | 7.046 / 3 / 7 |
-| altitude_track_deviation -> ATC Equipment / Nav Facility / Buildings | 4.164 / 2 / 31 | 4.115 / 2 / 37 | 4.115 / 2 / 24 | 4.115 / 2 / 11 |
-| Deviation - Speed -> Ground Excursion | 4.149 / 2 / 37 | 2.704 / 2 / 33 | 2.704 / 2 / 20 | 2.704 / 2 / 3 |
-| equipment_problem -> ATC Equipment / Nav Facility / Buildings | 5.033 / 2 / 38 | 4.510 / 3 / 38 | 4.510 / 3 / 24 | 4.510 / 3 / 8 |
-| Inflight Event / Encounter -> Airspace Violation | 3.928 / 2 / 33 | 3.347 / 2 / 36 | 3.347 / 2 / 29 | 3.347 / 2 / 5 |
-| Human Factors -> Chart or Publication | 3.639 / 2 / 35 | 3.268 / 2 / 33 | 3.268 / 2 / 16 | 3.268 / 2 / 6 |
-| Ground Incursion -> Manuals | 4.574 / 2 / 39 | 4.449 / 3 / 39 | 4.449 / 3 / 36 | 4.449 / 3 / 12 |
-| Environment - Non Weather Related -> Fatigue | 7.182 / 3 / 42 | 6.073 / 3 / 43 | 6.073 / 3 / 42 | 6.073 / 3 / 6 |
+| Other / Unknown -> Workload | 2.089 / 2 / 20 | 1.267 / 2 / 15 | 1.267 / 2 / 15 | 1.267 / 2 / 6 |
+| MEL -> Human-Machine Interface | 2.293 / 2 / 17 | 1.834 / 2 / 22 | 1.834 / 2 / 20 | 1.834 / 2 / 3 |
+| Physiological - Other -> equipment_problem | 0.419 / 2 / 11 | 0.321 / 2 / 5 | 0.321 / 2 / 5 | 0.321 / 2 / 3 |
+| Airspace Structure -> runway_ground_safety | 1.760 / 2 / 28 | 1.760 / 2 / 28 | 1.760 / 2 / 25 | 1.760 / 2 / 3 |
+| Aircraft Equipment -> Communication Breakdown | 2.655 / 2 / 27 | 1.944 / 2 / 10 | 1.944 / 2 / 10 | 1.944 / 2 / 6 |
+| altitude_track_deviation -> equipment_problem | 3.883 / 3 / 38 | 2.473 / 3 / 24 | 2.473 / 3 / 24 | 2.473 / 3 / 12 |
+| Conflict -> equipment_problem | 4.175 / 3 / 39 | 2.042 / 3 / 21 | 2.042 / 3 / 21 | 2.042 / 3 / 10 |
+| Situational Awareness -> Ground Excursion | 3.197 / 2 / 31 | 3.197 / 2 / 32 | 3.197 / 2 / 18 | 3.197 / 2 / 5 |
+| Inflight Event / Encounter -> Human Factors | 1.364 / 2 / 26 | 0.434 / 2 / 3 | 0.434 / 2 / 3 | 0.434 / 2 / 3 |
+| Airspace Structure -> equipment_problem | 2.961 / 3 / 39 | 1.370 / 3 / 21 | 1.370 / 3 / 21 | 1.370 / 3 / 8 |
+| airspace_atc_conflict -> Airport | 2.670 / 2 / 13 | 2.480 / 2 / 22 | 2.480 / 2 / 16 | 2.480 / 2 / 4 |
+| Training / Qualification -> Flight Deck/Cabin/Aircraft Event | 2.729 / 2 / 34 | 2.437 / 2 / 32 | 2.437 / 2 / 32 | 2.437 / 2 / 3 |
+| airspace_atc_conflict -> Aircraft Equipment | 4.223 / 3 / 33 | 2.407 / 3 / 20 | 2.407 / 3 / 20 | 2.407 / 3 / 12 |
+| Software and Automation -> Time Pressure | 1.781 / 2 / 11 | 0.932 / 2 / 13 | 0.932 / 2 / 10 | 0.932 / 2 / 3 |
+| Incorrect / Not Installed / Unavailable Part -> Weather | 2.289 / 2 / 33 | 1.762 / 2 / 25 | 1.762 / 2 / 19 | 1.762 / 2 / 7 |
+| Software and Automation -> ATC Equipment / Nav Facility / Buildings | 3.362 / 2 / 19 | 2.940 / 2 / 34 | 2.940 / 2 / 13 | 2.940 / 2 / 4 |
+| Procedure -> runway_ground_safety | 2.396 / 2 / 29 | 2.396 / 2 / 28 | 2.396 / 2 / 27 | 2.396 / 2 / 3 |
+| Airspace Violation -> Airport | 2.590 / 2 / 26 | 2.011 / 2 / 29 | 2.011 / 2 / 23 | 2.011 / 2 / 8 |
+| MEL -> runway_ground_safety | 3.023 / 2 / 38 | 2.440 / 3 / 31 | 2.440 / 3 / 30 | 2.440 / 3 / 4 |
+| Ground Incursion -> Deviation - Speed | 3.751 / 2 / 31 | 3.496 / 2 / 35 | 3.496 / 2 / 21 | 3.496 / 2 / 13 |
+| Other / Unknown -> Staffing | 3.329 / 2 / 29 | 3.329 / 2 / 38 | 3.329 / 2 / 15 | 3.329 / 2 / 3 |
+| Aircraft -> Ground Event / Encounter | 3.903 / 2 / 17 | 2.669 / 2 / 19 | 2.669 / 2 / 19 | 2.669 / 2 / 3 |
+| Airport -> MEL | 5.951 / 3 / 40 | 5.846 / 3 / 40 | 5.846 / 3 / 38 | 5.846 / 3 / 11 |
+| Human Factors -> Other / Unknown | 4.774 / 2 / 35 | 4.774 / 2 / 36 | 4.774 / 2 / 21 | 4.774 / 2 / 7 |
+| Weather -> Airspace Violation | 4.065 / 2 / 22 | 3.432 / 2 / 34 | 3.432 / 2 / 31 | 3.432 / 2 / 12 |
+| Airport -> Manuals | 4.408 / 2 / 33 | 4.303 / 2 / 37 | 4.303 / 2 / 32 | 4.303 / 2 / 9 |
+| Aircraft -> Other / Unknown | 6.072 / 3 / 36 | 5.461 / 3 / 37 | 5.461 / 3 / 22 | 5.461 / 3 / 11 |
+| Ground Event / Encounter -> Airspace Structure | 3.419 / 2 / 25 | 2.334 / 2 / 25 | 2.334 / 2 / 24 | 2.334 / 2 / 9 |
+| Company Policy -> MEL | 4.118 / 2 / 39 | 4.118 / 2 / 40 | 4.118 / 2 / 33 | 4.118 / 2 / 4 |
+| runway_ground_safety -> Chart or Publication | 3.431 / 2 / 26 | 3.214 / 2 / 30 | 3.214 / 2 / 10 | 3.214 / 2 / 8 |
+| Flight Deck/Cabin/Aircraft Event -> airspace_atc_conflict | 3.045 / 3 / 38 | 2.478 / 3 / 19 | 2.478 / 3 / 19 | 2.478 / 3 / 16 |
+| Company Policy -> Aircraft | 1.703 / 2 / 35 | 1.134 / 2 / 13 | 1.134 / 2 / 13 | 1.134 / 2 / 4 |
+| Confusion -> MEL | 5.667 / 3 / 41 | 5.606 / 3 / 40 | 5.606 / 3 / 38 | 5.606 / 3 / 5 |
+| Manuals -> ATC Equipment / Nav Facility / Buildings | 2.926 / 2 / 22 | 2.864 / 2 / 37 | 2.864 / 2 / 17 | 2.864 / 2 / 5 |
+| Ground Event / Encounter -> Other / Unknown | 4.606 / 2 / 31 | 4.534 / 2 / 37 | 4.534 / 2 / 24 | 4.534 / 2 / 5 |
+| Software and Automation -> Distraction | 1.577 / 2 / 29 | 0.635 / 2 / 10 | 0.635 / 2 / 10 | 0.635 / 2 / 3 |
+| altitude_track_deviation -> Conflict | 1.989 / 2 / 11 | 1.989 / 2 / 16 | 1.989 / 2 / 10 | 1.989 / 2 / 3 |
+| equipment_problem -> Ground Event / Encounter | 2.850 / 2 / 10 | 2.850 / 2 / 19 | 2.850 / 2 / 19 | 2.850 / 2 / 3 |
+| Airspace Violation -> Troubleshooting | 3.271 / 2 / 30 | 1.564 / 2 / 20 | 1.564 / 2 / 17 | 1.564 / 2 / 7 |
+| Equipment / Tooling -> Weather | 1.926 / 2 / 21 | 1.926 / 2 / 29 | 1.926 / 2 / 19 | 1.926 / 2 / 11 |
+| Airspace Violation -> Flight Deck/Cabin/Aircraft Event | 3.019 / 2 / 33 | 2.860 / 2 / 34 | 2.860 / 2 / 34 | 2.860 / 2 / 3 |
+| Procedure -> Ground Excursion | 5.387 / 2 / 32 | 3.433 / 3 / 33 | 3.433 / 3 / 22 | 3.433 / 3 / 10 |
+| Fatigue -> Airport | 3.045 / 2 / 30 | 2.030 / 2 / 30 | 2.030 / 2 / 26 | 2.030 / 2 / 8 |
+| airspace_atc_conflict -> MEL | 6.995 / 4 / 41 | 6.611 / 4 / 40 | 6.611 / 4 / 38 | 6.611 / 4 / 14 |
+| runway_ground_safety -> Deviation - Track / Heading | 3.281 / 2 / 10 | 3.281 / 2 / 31 | 3.281 / 2 / 17 | 3.281 / 2 / 7 |
+| Ground Event / Encounter -> equipment_problem | 1.627 / 2 / 38 | 1.627 / 2 / 21 | 1.627 / 2 / 19 | 1.627 / 2 / 3 |
+| Ground Event / Encounter -> Aircraft Equipment | 2.774 / 2 / 36 | 1.460 / 2 / 14 | 1.460 / 2 / 14 | 1.460 / 2 / 3 |
+| Flight Deck/Cabin/Aircraft Event -> equipment_problem | 0.562 / 2 / 10 | 0.507 / 2 / 4 | 0.507 / 2 / 4 | 0.507 / 2 / 3 |
+| Human Factors -> Ground Event / Encounter | 3.299 / 2 / 30 | 2.014 / 2 / 17 | 2.014 / 2 / 17 | 2.014 / 2 / 4 |
+| Deviation - Speed -> Communication Breakdown | 1.475 / 2 / 20 | 0.951 / 2 / 11 | 0.951 / 2 / 11 | 0.951 / 2 / 8 |

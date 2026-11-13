@@ -23,6 +23,8 @@ def main() -> None:
     ap.add_argument("--stub", action="store_true", help="read the SYNTHETIC *_STUB.csv files instead")
     ap.add_argument("--min-support", type=int, default=20)
     ap.add_argument("--min-cond-prob", type=float, default=0.05)
+    ap.add_argument("--min-lift", type=float, default=1.5,
+                    help="keep an edge only if P(Y|X)/P(Y) is at least this (1.0 = no better than chance)")
     ap.add_argument("--out", default=None, help="graph JSON (default data/processed/graph/ahis_graph[_STUB].json)")
     ap.add_argument("--query", nargs=2, metavar=("FROM", "TO"))
     a = ap.parse_args()
@@ -39,11 +41,12 @@ def main() -> None:
     haz = haz[haz["label"].isin(cats)]
     both = pd.concat([long[build.LABEL_COLUMNS], haz[build.LABEL_COLUMNS]], ignore_index=True)
 
-    G = build.build_graph(both, cats, min_support=a.min_support, min_cond_prob=a.min_cond_prob)
+    G = build.build_graph(both, cats, min_support=a.min_support, min_cond_prob=a.min_cond_prob,
+                         min_lift=a.min_lift)
     out = Path(a.out) if a.out else ROOT / "data/processed/graph" / ("ahis_graph_STUB.json" if a.stub else "ahis_graph.json")
     build.save_graph(G, out)
     print(f"{'SYNTHETIC STUB - ' if a.stub else ''}graph: {G.number_of_nodes()} nodes, {G.number_of_edges()} directed edges "
-          f"(min_support={a.min_support}, min_cond_prob={a.min_cond_prob}) -> {out}")
+          f"(min_support={a.min_support}, min_cond_prob={a.min_cond_prob}, min_lift={a.min_lift}) -> {out}")
 
     if a.query:
         s, t = (build.resolve_node(G, q) for q in a.query)

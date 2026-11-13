@@ -8,6 +8,9 @@ Edge X -> Y (directed, both directions are built):
   confidence  mean over SUPPORTING reports of min(prob_X, prob_Y); supporting = both labels predicted == 1
   n_acns      number of supporting reports
   cond_prob   P(Y | X) = sum_r min(p_X, p_Y) / sum_r p_X   (soft counts over all reports with both / with X)
+  lift        P(Y | X) / P(Y): how much more often Y appears with X than overall. Edges with lift < min_lift are
+              dropped, so an edge means "Y goes with X MORE than chance", not just "Y is common". Without this, very
+              common labels (Human Factors, Procedure) link to everything and the graph becomes nearly complete.
   cost        -log(cond_prob), so a path's total cost is -log of the product of its conditional probabilities
   acns        strongest supporting ACNs (capped), for citation by the assistant
 """
@@ -84,7 +87,7 @@ def _pair_stats(long: pd.DataFrame, max_acns: int, chunk: int = 2000) -> pd.Data
 
 
 def build_graph(long: pd.DataFrame, hazards: list[str], min_support: int = 20, min_cond_prob: float = 0.05,
-                max_acns_per_edge: int = 20, tax: dict | None = None) -> nx.DiGraph:
+                max_acns_per_edge: int = 20, tax: dict | None = None, min_lift: float = 0.0) -> nx.DiGraph:
     """Build the directed co-occurrence graph. See the module docstring for the edge definitions."""
     nodes = graph_nodes(hazards, tax)
     known = {n for n, _, _ in nodes}
@@ -100,6 +103,7 @@ def build_graph(long: pd.DataFrame, hazards: list[str], min_support: int = 20, m
         return G
 
     soft_x = long.groupby("node")["prob"].sum()
+    n_reports = long["acn"].nunique()
     counts = long["node"].value_counts()
     for nid in G.nodes:
         G.nodes[nid]["n_reports"] = int(counts.get(nid, 0))
@@ -108,9 +112,10 @@ def build_graph(long: pd.DataFrame, hazards: list[str], min_support: int = 20, m
     for (x, y), r in stats.iterrows():
         n = int(r["n_acns"])
         cond = min(float(r["soft_xy"] / soft_x[x]), 1.0)
-        if n < min_support or cond < min_cond_prob:
+        lift = cond / max(float(soft_x[y]) / n_reports, 1e-12)
+        if n < min_support or cond < min_cond_prob or lift < min_lift:
             continue
-        G.add_edge(x, y, confidence=float(r["conf_sum"] / n), n_acns=n, cond_prob=cond,
+        G.add_edge(x, y, confidence=float(r["conf_sum"] / n), n_acns=n, cond_prob=cond, lift=float(lift),
                    cost=-math.log(cond), acns=r["acns"])
     return G
 
@@ -128,11 +133,24 @@ def resolve_node(G: nx.DiGraph, name: str) -> str:
 
 
 def save_graph(G: nx.DiGraph, path: str | Path) -> None:
+    """Plain JSON (nodes and edges with their attributes). Written by hand instead of nx.node_link_data, whose
+    keyword arguments differ between networkx versions (the `edges=` argument only exists from 3.4)."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
+    data = {"directed": True, "graph": dict(G.graph),
+            "nodes": [{"id": n, **attrs} for n, attrs in G.nodes(data=True)],
+            "edges": [{"source": u, "target": v, **attrs} for u, v, attrs in G.edges(data=True)]}
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(nx.node_link_data(G, edges="edges"), f)
+        json.dump(data, f)
 
 
 def load_graph(path: str | Path) -> nx.DiGraph:
     with open(path, encoding="utf-8") as f:
-        return nx.node_link_graph(json.load(f), edges="edges")
+        data = json.load(f)
+    G = nx.DiGraph(**data.get("graph", {}))
+    for n in data["nodes"]:
+        n = dict(n)
+        G.add_node(n.pop("id"), **n)
+    for e in data["edges"]:
+        e = dict(e)
+        G.add_edge(e.pop("source"), e.pop("target"), **e)
+    return G
