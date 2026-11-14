@@ -367,7 +367,7 @@ Files: `src/ahis/assistant/forecast_evidence.py`, `tests/test_forecast_evidence.
 Done when: Mehak can call `lookup()` and `explain_none()`, the model and base-rate choice is written in D-31, and tests pass.
 
 **Result (2026-11-14), written and tested, not yet committed:** `src/ahis/assistant/forecast_evidence.py`, `scripts/make_forecast_base_rates.py`, `configs/forecast_base_rates.yaml` (16 numbers), the `assistant.evaluation:` keys in `configs/project.yaml`,
-`tests/test_forecast_evidence.py` (22 tests). Full suite: 233 passed (it includes Manya's and Mehak's tests).
+`tests/test_forecast_evidence.py` (now 30 tests). Full suite: 247 passed (it includes Manya's and Mehak's tests).
 - **Contract with Mehak's `compose.py`** (she coded it before I wrote the module; I matched it): `lookup(region, category, month)` returns an `Evidence(kind="forecast")` whose payload has `probabilities`, `actual`, `base_rate_series`, `base_rate_pooled` and `caveat`;
   `explain_none(region, category, month)` returns a sentence. Extras for my checker: `probabilities_raw` (keys `logreg`, `hgb`), `group`, `source` (file name and sha256), `region`, `category`, `month`. `why_none()` also returns the refusal reason code.
 - **Which model:** the A+ control, both families, shown as "logistic regression" and "gradient boosting" (compose prints the keys, so they are readable names). Never Model B.
@@ -376,6 +376,14 @@ Done when: Mehak can call `lookup()` and `explain_none()`, the model and base-ra
 - **Why a forecast is missing** (`why_none`): dropped region (Alaskan, Other, New England, Central, or an unknown region), month before 2024-01, month after 2026-05, a series outside the 16 (or a category not forecast), a month inside the range with no row, or a malformed month.
 - **Checked on the real files:** all 457 backtest rows are reachable (16 series), the pinned hash matches, and for **all 16 forecast questions that name a series, in both dev and test, `lookup` returns a row for every answerable one and `None` with exactly the tagged refusal reason for every refusal** (no mismatch).
   Mehak's `scripts/run_dev_questions.py` now gives 15 correct, 0 wrong, 5 blocked (the 5 blocked ones need the retrieval index, which is not on this machine); D09 to D12 now answer with a forecast row.
+- **Completed and verified further (2026-11-15):**
+  - Input edge cases: a missing or blank region, category or month gives `unclear_forecast` (not a wrong-region message); months like `2024-5` or a pandas Period are accepted; `2024-13`, `May 2024`, `05/2024` are not guessed.
+  - File guard: a missing predictions file raises a clear message that says not to regenerate it; a file whose sha256 differs from the pinned one raises a warning and sets `matches_pinned` to false (both tested).
+  - **Every one of the 914 A+ rows (457 x 2 models) is returned exactly** (probability to 1e-12, outcome, group), and Model B's probabilities are never the ones shown (checked on every row where A+ and B differ).
+  - **Every number quoted in the caveat is re-derived from the pinned file:** A+ PR-AUC 0.26 and 0.29, base rate 0.24.
+  - The series base rate is not computed from test outcomes (it differs from the series' test rate) and all 16 lie strictly between 0 and 1.
+  - **Through Mehak's answer builder, all 7 dev forecast questions behave as tagged** (D09 to D12 answered with the base rate and caveat; D16, D17, D18 refused with the tagged reason). Only dev questions were run through the assistant; the test questions were checked at the table level only (gold against the file), never through the assistant.
+  - **Fresh-clone check:** a new clone of the repo with only `predictions.csv` added (what Manya and Mehak have: no `dataset.csv`, no index, no graph) gives 32 passed and 4 skipped (the four tests that need those files), the lookup works and the hash matches.
 - A forecast answer reads: the two probabilities, whether the month was elevated, the series and pooled base rates, then the caveat (weak models, what "elevated" means, hgb varies by machine, recent months may be incomplete).
 - Nothing in the module ranks or sorts series (a test checks the public names). It does not rank, by design.
 
