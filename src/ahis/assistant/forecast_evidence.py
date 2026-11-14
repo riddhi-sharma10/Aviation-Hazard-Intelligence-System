@@ -62,8 +62,15 @@ def _category_key(text: str) -> str:
 
 
 def _month_key(month) -> str | None:
-    m = re.fullmatch(r"(\d{4})-(0[1-9]|1[0-2])", str(month).strip())
-    return f"{m.group(1)}-{m.group(2)}" if m else None
+    """'2025-03' (also '2025-3' or a pandas Period) -> '2025-03'; anything else -> None."""
+    m = re.fullmatch(r"(\d{4})-(\d{1,2})", str(month).strip())
+    if not m or not 1 <= int(m.group(2)) <= 12:
+        return None
+    return f"{m.group(1)}-{int(m.group(2)):02d}"
+
+
+def _blank(x) -> bool:
+    return x is None or not str(x).strip()
 
 
 def series_base_rates_from_dataset(dataset: pd.DataFrame, cutoff: str = FIRST_MONTH) -> pd.DataFrame:
@@ -112,8 +119,10 @@ class ForecastTable:
         """(refusal reason code, sentence) for a (region, category, month) that has no forecast row.
 
         Returns ("", "") if there IS a row, so the caller can tell the two cases apart."""
+        if _blank(region) or _blank(category) or _blank(month):
+            return "unclear_forecast", "I need a region, a hazard category and a month to look up a forecast."
         reg, cat, mon = self._resolve(region, category, month)
-        key_region = _norm(region) if region is not None else ""
+        key_region = _norm(region)
         if mon is None:
             return "unclear_forecast", "I need the month as year and month, for example 2025-03."
         if reg is None:
