@@ -291,18 +291,24 @@ Until those exist, code against Mehak's hand-made fixtures and a stub answerer o
 - [x] **Pinned the predictions file and checked it.** `data/processed/forecast/predictions.csv`: 270,376 bytes, 3,656 rows, 16 series, 457 test rows, 109 positives, months 2024-01 to 2026-05,
   sha256 `f61442897e760a3c77c3b55ec9e3281c8105cdeea6a436300dc390295f128d96`; hgb A+ PR-AUC 0.264 and logreg A+ 0.286, as in the Phase 3 tables.
   Zip with a README (hash, where to put it, do-not-regenerate note): `data/processed/forecast/predictions_phase3_pinned.zip` (41,714 bytes; round-trips to the same hash; gitignored).
-- [x] **Uploaded to Drive by Riddhi (2026-11-14)**; Manya and Mehak need the link and a confirmation that the hash matches. Original step: upload that zip and send the link to Manya and Mehak (neither has the file, checked 2026-11-13). Do not regenerate it for them (D-26).
-- [ ] Wait for Mehak's `types.py` (day 1). **Not on `main` yet** (`src/ahis/assistant/` does not exist, 2026-11-14). Until it lands, code against the shapes in `phase5.md`. Do not edit the `assistant:` section of `configs/project.yaml` yourself: Manya creates it (`retrieval`, `answers`, `evaluation`; yours is `evaluation`).
-- [ ] **Agree the payload keys with Manya and Mehak** (message drafted in the chat; not sent). Your checker reads what they produce. Corrected after reading the real graph code:
+- [x] **Uploaded to Drive by Riddhi (2026-11-14).** **Manya confirmed (2026-11-14): file received, hash matches, not regenerated. Mehak confirmed (2026-11-14): copied it to `data/processed/forecast/predictions.csv`, sha256 matches the README.** Original step: upload that zip and send the link to Manya and Mehak (neither has the file, checked 2026-11-13). Do not regenerate it for them (D-26).
+- [x] Mehak's `types.py` landed (2026-11-14, commit fe9f846; `Evidence`, `Answer`, 12 refusal reasons). Original note: wait for Mehak's `types.py`. **Not on `main` yet** (`src/ahis/assistant/` does not exist, 2026-11-14). Until it lands, code against the shapes in `phase5.md`. Do not edit the `assistant:` section of `configs/project.yaml` yourself: Manya creates it (`retrieval`, `answers`, `evaluation`; yours is `evaluation`).
+- [x] **Agree the payload keys with Manya and Mehak** (Agreed 2026-11-14: Manya's report payload has string ACNs and `acn, axis, label, snippet, human_codes, predicted_labels`, with `human_codes` as canonical labels by axis (read in `index.build_meta`); Mehak's graph payload has the node ids `source` and `target` next to `from` and `to` (D-30), and D-30 confirms her graph also isolates the same 4 labels, so the `no_path` questions stand) (message drafted in the chat; not sent). Your checker reads what they produce. Corrected after reading the real graph code:
   - report evidence: `payload = {"axis": "contributing_factor", "label": "Fatigue", "snippet": "...", "human_codes": {...}, "predicted_labels": {...}}`, `acns` as strings;
   - graph_path evidence: `payload = {"steps": [{"source": "axis:label", "target": "axis:label", "from": "Label", "to": "Label", "cond_prob": 0.4, "n_acns": 57, "acns": ["..."]}], "note": ASSOCIATION_NOTE}`.
     **Add the node ids (`source`, `target`) next to `explain_path`'s bare `from`/`to`**, otherwise the checker cannot tell which axis a label is on (the label names repeat across axes);
   - forecast evidence: mine (Phase C);
   - ACNs are **strings** everywhere: `read_clean` gives text ACNs, `labels_long.csv` gives integers, so coerce at the boundary. Axis names are the taxonomy ones (`anomaly`, `contributing_factor`, `human_factor`, `primary_problem`) plus `hazard`.
   - the human codes in the clean file are lists of raw ASRS strings (for example "ATC Issue All Types"), not canonical labels: the checker maps them with `taxonomy.canonicalize`.
+- [x] **Manya's retrieval index received and placed (2026-11-14)** in `data/processed/assistant/` (`embeddings.npy` 79 MB, `meta.csv` 51 MB, `index_info.json`; gitignored): 51,319 reports, 384 dimensions, rows match, vectors normalised, ACNs unique strings, split counts train 32,308 / val 4,591 / test 14,420. `sentence-transformers` 5.6.0 is installed; the model weights downloaded once from Hugging Face. **First end-to-end dev run with the real index, graph and forecast module: 18 correct, 2 wrong, 0 blocked of 20** (`scripts/run_dev_questions.py`). The 2 wrong: D04 wrongly refused (the label filter plus the region filter lowers the similarity below the refusal threshold, which was tuned with the region filter only) and D13 wrongly answered (known, D-29).
 - [x] D-31 stub opened in `docs/decisions.md` (the pinned file and its hash are recorded). It is not pushed yet.
 
-Done when: both teammates have the predictions file, the payload keys are agreed in writing, and the stub D-31 is pushed. **Open: the Drive upload, the payload-keys agreement, `types.py`, and the push.**
+Done when: both teammates have the predictions file, the payload keys are agreed in writing, and the stub D-31 is pushed. **CLOSED 2026-11-14:**
+- Predictions file: both teammates have it and confirmed the hash by message (Manya and Mehak); locally the file, `configs/project.yaml` and the zip all give sha256 `f614...d128d96`.
+- Payload keys: agreed in messages and now **pinned by a test** (`tests/test_assistant_contract.py`, 6 tests): report evidence (string ACN, axis, label, snippet, human codes and predicted labels as canonical labels by axis), graph evidence (steps with node ids `source`/`target` next to `from`/`to`, `cond_prob`, `n_acns`, string ACNs, association note) and forecast evidence. The test runs on hand-made data everywhere and on the real index, graph and predictions file here; it was checked to fail on 5 deliberately broken payloads.
+- D-31 stub: pushed (commit `7e52a3e`, on `origin/main`).
+- Also done: Mehak's `types.py` is on `main`, Manya's index is placed at `data/processed/assistant/`, Mehak's graph isolates the same 4 labels (762 edges), and the first end-to-end dev run is 18 correct, 2 wrong, 0 blocked.
+- Full suite 239 passed. The Phase C files and this test are written but not yet committed.
 
 ## Phase B - The question set, written first (Day 1-2) **(blocks Manya and Mehak)**
 
@@ -317,36 +323,61 @@ Files: `configs/assistant_questions/dev.yaml`, `configs/assistant_questions/test
 - [x] **Write the questions without looking at the assistant's outputs**, and never copy ACNs from `eval_acns.txt` into them. Use only the taxonomy (`configs/taxonomy_v1.yaml`), the 16 series in `data/processed/forecast/dataset.csv` and the graph's node list for valid names.
 - [x] Tests: every id is unique; every `expected` and `type` value is valid; every named label exists in the taxonomy (except those deliberately invalid, flagged `invalid_label: true`); forecast questions that should be answerable name one of the 16 series and a month in 2024-01..2026-05;
   the dev and test files share no question; each split has every type.
-- [ ] Commit and push, then message the team: "questions are frozen, you can start tuning on dev only". Freeze the **test** file: after this commit it changes only with a written reason in D-31.
+- [x] Commit and push, then message the team: "questions are frozen, you can start tuning on dev only". Freeze the **test** file: after this commit it changes only with a written reason in D-31.
 
 Done when: the question set is committed with its test, and Manya and Mehak have been told.
 
-**Result (2026-11-14), written; not yet committed or pushed:** `configs/assistant_questions/dev.yaml` (20 questions), `configs/assistant_questions/test.yaml` (30), `configs/assistant_questions/FROZEN.txt` (parsed-content hash of the test file),
+**Result (2026-11-14), committed and pushed (commits `034d608`, `cfec210`, `8175963`, `ca95730`):** `configs/assistant_questions/dev.yaml` (20 questions), `configs/assistant_questions/test.yaml` (30), `configs/assistant_questions/FROZEN.txt` (parsed-content hash of the test file),
 `tests/test_assistant_questions.py` (10 tests). Full suite: 156 passed.
 - Mix: dev 12 answer + 8 refuse; test 18 answer + 12 refuse. Each type (report, link, forecast, other) and both expectations appear in both splits. 3 `must_reframe` causal link questions (1 dev, 2 test).
   All 11 refusal reasons are used: no_evidence, not_in_data, unknown_label, no_path, dropped_region, month_out_of_range, future_month, series_not_viable, series_month_not_covered, ranking_request, out_of_scope.
 - Written from the taxonomy, the 16 series and the graph's node list only, before any assistant output existed. No ACN appears in any question (a test enforces it, and also checks the locked eval ACN list).
 - Gold checked against the real data: every answerable forecast question has a row in `predictions.csv`, and every forecast refusal has none (0 problems). Every answerable report question names a label (or region and label) with at least 53 human-coded reports (smallest: Southern airspace violations 53, Northwest Mountain weather 93). Link questions use direct graph edges (support 70 to 8,205 reports).
 - `no_path` questions use the 4 labels that are isolated after the lift filter (D-28): Deviation / Discrepancy - Procedural, No Specific Anomaly Occurred, Other, Logbook Entry. Checked on a graph I rebuilt on 2026-11-14 (762 edges; D-28 says 765, a 3-edge difference in a local rebuild).
-  If Mehak's graph differs in which labels are isolated, these questions need a re-check.
+  **Confirmed by Mehak (2026-11-14): her graph has the same 4 isolated labels and 762 edges, and D05 to D08 are direct single edges, so no question needed changing.**
 - The tests were checked to fail on four deliberately broken questions (a month out of range, an uncovered month marked covered, an unknown label, an ACN-like number).
+- **Two suggested edge cases were not included, on purpose:** a valid label with a very rare partner (whether it should be answered depends on the edge threshold, so the gold would be arguable) and a label spelled differently from the taxonomy as a separate case (many questions already use a paraphrase or lower case, for example "training or qualification problems", "track and heading deviations", "fatigue").
+- **Gold re-checked against the data after the first end-to-end dev run (2026-11-14), because the run got two dev questions wrong:**
+  - **D04** (ground incursions in the Eastern region, answer expected) is wrongly refused by the pipeline, but the gold is right: there are 134 human-coded Ground Incursion reports in the Eastern region. The fault is the refusal threshold being used with a label filter it was not tuned with (D-29 vs `compose.py`), not the question.
+  - **D13** (a satellite colliding with a spacecraft, refusal expected) is wrongly answered, and the gold is right: of 51,322 reports, 339 mention a satellite (GPS and communication context), 21 mention a spacecraft, rocket or launch, none mentions both, and none describes such a collision. So D13 is a fair, hard question, as Manya found.
+  - Neither question was changed. Changing a dev question to make the assistant pass would defeat its purpose.
 - **Test file freeze:** `test.yaml` is pinned by hash in `FROZEN.txt`; a test fails if it changes. To change it, write the reason in D-31 and update the hash.
+- **Verification that the freeze held (2026-11-14, after the teammates' code landed):**
+  - The question files were committed at 15:02:09 to 15:02:10, before any assistant code existed (Manya's first commit 16:04, Mehak's 16:07), so the questions predate every assistant output.
+  - Only `dev.yaml` is read by any teammate script or test (`scripts/refusal_dev.py`, `scripts/run_dev_questions.py`, `tests/test_assistant.py`); `test.yaml` appears only in comments saying it is not read.
+  - None of the distinctive test-only wording (submarine, salary, profits, poem, "pilot who", turbulence severity, staffing shortage, January 2027, equipment problems in) appears in the assistant code, scripts or config, so nothing was tuned to a test question.
+  - `test.yaml` is byte-for-byte what was pushed, and its parsed-content hash matches `FROZEN.txt` (the freeze test passes).
+  - Both teammates stated they have not opened or tuned on the test questions (Manya's message and D-29: "`test.yaml` was never opened"; Mehak's message and D-30: "the test questions have not been used for any rule").
+  - Not verifiable and so not claimed: that nobody read the test file out of curiosity. The guard in Phase E (score once, record the commit hash) is the remaining protection.
 
 ## Phase C - `forecast_evidence.lookup()` (Day 3-4)
 
 Files: `src/ahis/assistant/forecast_evidence.py`, `tests/test_forecast_evidence.py`.
 
-- [ ] Load the pinned predictions file once (path from the `assistant:` config section, not hardcoded) and index it by `(region, category, month)`. Accept loose input (case, spaces, underscores) for region and category and normalise it.
-- [ ] `lookup(region, category, month) -> Evidence | None` returns `Evidence(kind="forecast")` with `acns = []`, `score = 1.0` and a payload holding: the probability from **both A+ models (logreg and hgb)**, the **actual outcome** (elevated or not), the **base rate** and the **standing caveat** text.
+- [x] Load the pinned predictions file once (path from the `assistant:` config section, not hardcoded) and index it by `(region, category, month)`. Accept loose input (case, spaces, underscores) for region and category and normalise it.
+- [x] `lookup(region, category, month) -> Evidence | None` returns `Evidence(kind="forecast")` with `acns = []`, `score = 1.0` and a payload holding: the probability from **both A+ models (logreg and hgb)**, the **actual outcome** (elevated or not), the **base rate** and the **standing caveat** text.
   **Which model to show is decided here and recorded in D-31:** the A+ control, both families, because showing B alone would favour the text signal (`phase5.md`).
-- [ ] **Which base rate:** show the series' base rate known at forecast time (its elevated share before the test period, computed from `dataset.csv`) **and** the pooled test base rate 0.239. Do not show a base rate that uses the test outcomes without saying so. Record the choice.
-- [ ] Caveat text (fixed, in one place): forecasts here are weak (every model is only slightly above the 0.239 base rate, PR-AUC 0.25 to 0.29), an elevated month means a count above the 12-month mean plus one standard deviation, hgb numbers vary by machine (D-26), and the latest months may be incomplete (filing lag).
-- [ ] Return `None` outside the 16 series and the 29 test months. Add `explain_none(region, category, month) -> str` that gives the **reason**, so the assistant says why instead of inventing a number: unknown series; Alaskan or Other (dropped, D-19); a month before 2024-01 (training and tuning period, no out-of-sample forecast);
+- [x] **Which base rate:** show the series' base rate known at forecast time (its elevated share before the test period, computed from `dataset.csv`) **and** the pooled test base rate 0.239. Do not show a base rate that uses the test outcomes without saying so. Record the choice.
+- [x] Caveat text (fixed, in one place): forecasts here are weak (every model is only slightly above the 0.239 base rate, PR-AUC 0.25 to 0.29), an elevated month means a count above the 12-month mean plus one standard deviation, hgb numbers vary by machine (D-26), and the latest months may be incomplete (filing lag).
+- [x] Return `None` outside the 16 series and the 29 test months. Add `explain_none(region, category, month) -> str` that gives the **reason**, so the assistant says why instead of inventing a number: unknown series; Alaskan or Other (dropped, D-19); a month before 2024-01 (training and tuning period, no out-of-sample forecast);
   a month after 2026-05 (no data yet); a series that is not viable. The contract in `phase5.md` returns only `None`; this companion function is the agreed way to get the reason, so tell Mehak.
-- [ ] Do **not** add any function that ranks or sorts series by score (the write-up forbids it). A test checks that the module exposes none.
-- [ ] Tests (hand-made predictions file, synthetic, for testing only): a known row is found with the right probability, outcome and base rate; out-of-range inputs return `None` and a matching reason; input is normalised; the caveat is always present; the base rate is always present.
+- [x] Do **not** add any function that ranks or sorts series by score (the write-up forbids it). A test checks that the module exposes none.
+- [x] Tests (hand-made predictions file, synthetic, for testing only): a known row is found with the right probability, outcome and base rate; out-of-range inputs return `None` and a matching reason; input is normalised; the caveat is always present; the base rate is always present.
 
 Done when: Mehak can call `lookup()` and `explain_none()`, the model and base-rate choice is written in D-31, and tests pass.
+
+**Result (2026-11-14), written and tested, not yet committed:** `src/ahis/assistant/forecast_evidence.py`, `scripts/make_forecast_base_rates.py`, `configs/forecast_base_rates.yaml` (16 numbers), the `assistant.evaluation:` keys in `configs/project.yaml`,
+`tests/test_forecast_evidence.py` (22 tests). Full suite: 233 passed (it includes Manya's and Mehak's tests).
+- **Contract with Mehak's `compose.py`** (she coded it before I wrote the module; I matched it): `lookup(region, category, month)` returns an `Evidence(kind="forecast")` whose payload has `probabilities`, `actual`, `base_rate_series`, `base_rate_pooled` and `caveat`;
+  `explain_none(region, category, month)` returns a sentence. Extras for my checker: `probabilities_raw` (keys `logreg`, `hgb`), `group`, `source` (file name and sha256), `region`, `category`, `month`. `why_none()` also returns the refusal reason code.
+- **Which model:** the A+ control, both families, shown as "logistic regression" and "gradient boosting" (compose prints the keys, so they are readable names). Never Model B.
+- **Which base rate:** the series' share of elevated months before 2024-01, known at forecast time (0.05 to 0.23 over the 16 series, from `dataset.csv`, stored in `configs/forecast_base_rates.yaml` so teammates do not need `dataset.csv`), and the pooled test rate 0.239. No test outcome is used for the series rate.
+  The shown "actual" outcome is historical and labelled as such in the answer text.
+- **Why a forecast is missing** (`why_none`): dropped region (Alaskan, Other, New England, Central, or an unknown region), month before 2024-01, month after 2026-05, a series outside the 16 (or a category not forecast), a month inside the range with no row, or a malformed month.
+- **Checked on the real files:** all 457 backtest rows are reachable (16 series), the pinned hash matches, and for **all 16 forecast questions that name a series, in both dev and test, `lookup` returns a row for every answerable one and `None` with exactly the tagged refusal reason for every refusal** (no mismatch).
+  Mehak's `scripts/run_dev_questions.py` now gives 15 correct, 0 wrong, 5 blocked (the 5 blocked ones need the retrieval index, which is not on this machine); D09 to D12 now answer with a forecast row.
+- A forecast answer reads: the two probabilities, whether the month was elevated, the series and pooled base rates, then the caveat (weak models, what "elevated" means, hgb varies by machine, recent months may be incomplete).
+- Nothing in the module ranks or sorts series (a test checks the public names). It does not rank, by design.
 
 ## Phase D - `verify.check()`, the citation checker (Day 3-4)
 
