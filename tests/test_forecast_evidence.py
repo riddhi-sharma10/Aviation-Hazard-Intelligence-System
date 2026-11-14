@@ -182,3 +182,110 @@ def test_every_forecast_question_gets_the_behaviour_its_tag_says():
                 assert ev is None, q["id"]
                 assert t.why_none(g["region"], g["category"], g["month"])[0] == q["refuse_reason"], q["id"]
     assert n == 16        # 10 answerable + 6 refusals that name a series (the 2 ranking questions name none)
+
+
+# ---- completeness of Phase C: input edge cases, the file guard, and every claim in the text -------------------------------------
+
+def test_a_missing_region_category_or_month_is_unclear_not_a_wrong_region(table):
+    for args in ((None, "procedural_deviation", "2024-05"), ("Eastern", None, "2024-05"), ("Eastern", "procedural_deviation", None),
+                 ("", "procedural_deviation", "2024-05"), ("Eastern", "  ", "2024-05")):
+        assert table.lookup(*args) is None
+        assert table.why_none(*args)[0] == "unclear_forecast", args
+
+
+def test_month_formats_are_tolerated_but_not_guessed(table):
+    a = table.lookup("Eastern", "procedural_deviation", "2024-05")
+    assert table.lookup("Eastern", "procedural_deviation", "2024-5").payload == a.payload       # single-digit month
+    assert table.lookup("Eastern", "procedural_deviation", pd.Period("2024-05", "M")).payload == a.payload
+    for bad in ("2024-13", "2024-00", "May 2024", "2024", "05/2024"):
+        assert table.lookup("Eastern", "procedural_deviation", bad) is None
+        assert table.why_none("Eastern", "procedural_deviation", bad)[0] == "unclear_forecast", bad
+
+
+def test_a_missing_predictions_file_gives_a_clear_message(monkeypatch, tmp_path):
+    monkeypatch.setattr(fe, "_cache", {})
+    monkeypatch.setattr(fe, "_settings", lambda: {"predictions_path": str(tmp_path / "nope.csv"), "base_rates_path": "x"})
+    monkeypatch.setattr(fe, "resolve", lambda p: Path(p))
+    with pytest.raises(FileNotFoundError, match="do not regenerate|Do not regenerate"):
+        fe.default_table()
+
+
+def test_a_regenerated_predictions_file_triggers_a_warning(monkeypatch, tmp_path):
+    f = tmp_path / "predictions.csv"
+    _frame().to_csv(f, index=False)
+    base = tmp_path / "base.yaml"
+    base.write_text(yaml.safe_dump({"series": [{"region": r, "category": c, "base_rate": b} for (r, c), b in BASE.items()]}), encoding="utf-8")
+    monkeypatch.setattr(fe, "_cache", {})
+    monkeypatch.setattr(fe, "resolve", lambda p: Path(p))
+    monkeypatch.setattr(fe, "_settings", lambda: {"predictions_path": str(f), "predictions_sha256": "0" * 64, "base_rates_path": str(base)})
+    with pytest.warns(UserWarning, match="does not match the pinned file"):
+        t = fe.default_table()
+    assert t.source["matches_pinned"] is False
+    monkeypatch.setattr(fe, "_cache", {})
+    monkeypatch.setattr(fe, "_settings", lambda: {"predictions_path": str(f), "predictions_sha256": hashlib.sha256(f.read_bytes()).hexdigest(),
+                                                  "base_rates_path": str(base)})
+    assert fe.default_table().source["matches_pinned"] is True
+
+
+def _real_table():
+    cfg = yaml.safe_load((ROOT / "configs" / "project.yaml").read_text(encoding="utf-8"))["assistant"]["evaluation"]
+    path = _real(cfg["predictions_path"])
+    preds = pd.read_csv(path)
+    return fe.ForecastTable(preds, fe.load_base_rates(ROOT / cfg["base_rates_path"])), preds
+
+
+def test_every_real_row_is_returned_exactly_and_model_b_is_never_shown():
+    t, preds = _real_table()
+    a = preds[preds["group"] == "A+"]
+    b = preds[preds["group"] == "B"].set_index(["region", "category", "month", "model"])["prob"]
+    n = 0
+    for r in a.itertuples():
+        ev = t.lookup(r.region, r.category, r.month)
+        assert ev.payload["probabilities_raw"][r.model] == pytest.approx(r.prob, abs=1e-12)
+        assert ev.payload["actual"] == bool(r.target)
+        assert ev.payload["group"] == "A+"
+        n += 1
+    assert n == 914                                       # 457 rows x 2 models
+    # the shown probability is the A+ one, not B's, for every row where the two differ
+    differ = [(k, v) for k, v in b.items() if abs(v - a.set_index(["region", "category", "month", "model"])["prob"][k]) > 1e-9]
+    assert differ
+    for (region, cat, month, model), pb in differ[:50]:
+        assert t.lookup(region, cat, month).payload["probabilities_raw"][model] != pb
+
+
+def test_the_numbers_quoted_in_the_caveat_match_the_pinned_predictions():
+    from sklearn.metrics import average_precision_score
+    t, preds = _real_table()
+    a = preds[preds["group"] == "A+"]
+    pr = sorted(round(average_precision_score(g["target"], g["prob"]), 2) for _, g in a.groupby("model"))
+    assert pr == [0.26, 0.29] and "0.26 and 0.29" in fe.CAVEAT
+    assert round(t.pooled_test_base_rate, 2) == 0.24 and "against 0.24" in fe.CAVEAT
+
+
+def test_real_series_base_rates_come_from_before_the_test_period_and_differ_from_the_test_rate():
+    t, preds = _real_table()
+    ev = t.lookup("Eastern", "procedural_deviation", "2025-03")
+    series_test = preds[(preds.region == "Eastern") & (preds.category == "procedural_deviation") & (preds.group == "A+") & (preds.model == "hgb")]["target"].mean()
+    assert ev.payload["base_rate_series"] != pytest.approx(series_test)         # it is not computed from test outcomes
+    assert all(0 < v < 1 for v in (t._series_base[s] for s in t.series))
+
+
+def test_the_assistant_gives_the_expected_answer_on_every_dev_forecast_question():
+    _real("data/processed/graph/ahis_graph.json")
+    dev = yaml.safe_load((ROOT / "configs" / "assistant_questions" / "dev.yaml").read_text(encoding="utf-8"))["questions"]
+    t, _ = _real_table()
+    import assistant_fixtures as fx
+    prov = fx.fake_providers()
+    prov["lookup"], prov["explain_none"] = t.lookup, t.explain_none
+    n = 0
+    for q in dev:                                          # DEV only: the test questions are never run through the assistant before the final scoring
+        if q["type"] != "forecast":
+            continue
+        ans = compose.answer(q["question"], **prov)
+        n += 1
+        if q["expected"] == "answer":
+            assert not ans.refused and ans.citations[0].kind == "forecast", q["id"]
+            assert "base rate" in ans.text and "weak" in ans.text, q["id"]
+        else:
+            assert ans.refused and ans.reason == q["refuse_reason"], q["id"]
+    assert n == 7                                          # D09-D12 answered; D16, D17, D18 refused
