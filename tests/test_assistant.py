@@ -198,3 +198,25 @@ def test_no_path_and_no_evidence_refusals():
 def test_missing_provider_gives_a_clear_error():
     with pytest.raises(RuntimeError, match="not available yet"):
         compose._need(None, "retrieval.search")
+
+
+def test_as_evidence_converts_a_retrieval_hit_and_passes_evidence_through():
+    from ahis.assistant.retrieval import ReportHit
+    hit = ReportHit(acn=900123, score=0.61, month="2025-03", region="Eastern", split="test", snippet="Synthetic snippet.",
+                    human_codes={"human_factor": ["Fatigue"]}, predicted_labels={"human_factor": ["Fatigue"]})
+    ev = compose.as_evidence(hit, "human_factor", "Fatigue")
+    assert ev.kind == "report" and ev.acns == ["900123"] and ev.score == 0.61
+    assert ev.payload["label"] == "Fatigue" and ev.payload["snippet"] == "Synthetic snippet." and ev.payload["human_codes"]
+    assert compose.as_evidence(ev) is ev
+
+
+def test_report_answer_accepts_raw_retrieval_hits_and_passes_them_to_enough_evidence():
+    from ahis.assistant.retrieval import ReportHit
+    raw = [ReportHit(acn=f"9001{i}", score=0.7, month="2025-03", region="Eastern", split="test", snippet=f"Synthetic {i}.") for i in range(3)]
+    seen = {}
+    P = fake_providers()
+    P["search"] = lambda q, k=10, region=None, label=None: raw
+    P["enough_evidence"] = lambda h: (seen.setdefault("types", {type(x).__name__ for x in h}) or True, "")
+    a = compose.answer("Show me reports where fatigue was a factor", **P)
+    assert not a.refused and seen["types"] == {"ReportHit"} and [e.acns[0] for e in a.citations] == ["90010", "90011", "90012"]
+    assert all(e.kind == "report" and e.payload["label"] == "Fatigue" for e in a.citations)

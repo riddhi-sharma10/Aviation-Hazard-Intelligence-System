@@ -75,6 +75,19 @@ def _snippet(text: str) -> str:
     return t if len(t) <= SNIPPET_CHARS else t[:SNIPPET_CHARS].rsplit(" ", 1)[0] + " ..."
 
 
+def as_evidence(hit, axis: str | None = None, label: str | None = None) -> Evidence:
+    """Turn one retrieval hit (retrieval.ReportHit, or anything with the same fields) into Evidence(kind="report").
+
+    An Evidence passes through unchanged. The cited label, if the question named one, goes into the payload so the checker
+    knows which claim the report is cited for.
+    """
+    if isinstance(hit, Evidence):
+        return hit
+    payload = hit.payload(axis, label) if hasattr(hit, "payload") else {"axis": axis, "label": label, "snippet": hit.snippet}
+    claim = f"report mentions {label}" if label else "report matches the question"
+    return Evidence(kind="report", claim=claim, acns=[str(hit.acn)], payload=payload, score=float(hit.score))
+
+
 def _report_answer(rt: Route, hits: list[Evidence]) -> Answer:
     top = hits[:TOP_REPORTS]
     what = rt.label.split(":", 1)[1] if rt.label else "your question"
@@ -155,10 +168,10 @@ def answer(question: str, *, search: Callable | None = None, enough_evidence: Ca
     prov = _providers() if None in (search, enough_evidence, link, lookup) else {}
     if rt.kind == "report":
         search, enough_evidence = search or prov.get("search"), enough_evidence or prov.get("enough_evidence")
-        hits = _need(search, "retrieval.search")(question, k=k, region=rt.region or None,
-                                                   label=rt.label.split(":", 1)[1] if rt.label else None)
-        ok, why = _need(enough_evidence, "retrieval.enough_evidence")(hits)
-        return _report_answer(rt, hits) if ok else refuse("no_evidence", why)
+        axis, lab = rt.label.split(":", 1) if rt.label else (None, None)
+        raw = _need(search, "retrieval.search")(question, k=k, region=rt.region or None, label=lab)
+        ok, why = _need(enough_evidence, "retrieval.enough_evidence")(raw)
+        return _report_answer(rt, [as_evidence(h, axis, lab) for h in raw]) if ok else refuse("no_evidence", why)
     if rt.kind == "link":
         ev = (link or prov["link"])(rt.source, rt.target)
         if ev is None:
