@@ -753,3 +753,24 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   reliable query for a broad label; per-label intervals are wide (10 reports each).
 - Limits: the start of each narrative only (256 tokens); region questions rest on the 19.4% of reports with a resolved airport (Eastern 1,346 and Western-Pacific 1,649 reports in the index);
   one embedding model tried (the second was stopped, see above); the 11-query tuning set is tiny.
+
+## D-30 Phase 5: graph evidence, question router and answer builder (2026-11-14, Mehak)
+- Status: STARTED (rules written on the 20 dev questions only; not frozen). Code: `src/ahis/assistant/` (`types.py`, `graph_evidence.py`, `router.py`, `compose.py`), `scripts/ask.py`,
+  `tests/test_assistant.py`, `tests/assistant_fixtures.py` (hand-made synthetic fixtures for Manya and Riddhi to test against).
+- **Graph used:** rebuilt 2026-11-14 with `min_support` 20 and `--min-lift 1.5`: **762 edges** (D-28 says 765; a 3-edge difference on a local rebuild, same as Riddhi's), 49 nodes, and the same 4 isolated
+  labels (Deviation / Discrepancy - Procedural, No Specific Anomaly Occurred, Other, Logbook Entry). The graph file left on disk before that was the old 1,241-edge version with 3 isolated labels.
+- **`graph_evidence.link(source, target)`:** resolves both names with `build.resolve_node`, runs `astar_landmarks`, returns an `Evidence(kind="graph_path")` whose payload holds each step's node ids (`source`, `target`),
+  labels, `cond_prob`, `n_acns` and up to 5 supporting ACNs (as strings), plus `ASSOCIATION_NOTE` and the list of gold-derived hazard nodes on the path. Unknown label, the same label twice, or no path returns `None`.
+- **Router rules (in order):** (1) ranking words (strongest, weakest, best, worst, top, rank, highest, lowest ...) together with a forecast word or "which region/series/category" -> refuse `ranking_request`; (2) forecast and link words in one
+  question -> refuse `out_of_scope` (mixed); (3) forecast words -> needs region, hazard category and month: Alaskan or Other -> `dropped_region`, two regions or a missing piece -> `unclear_forecast`, month before 2024-01 ->
+  `month_out_of_range`, after 2026-05 -> `future_month`, a pair outside the 16 viable series -> `series_not_viable`; (4) advice wording ("should I", "can I", "how do I") -> `out_of_scope`; (5) link words (linked, associated, connects, cause ...) with two taxonomy
+  labels -> link, with one label plus a report word -> report lookup, with an unrecognised term -> `unknown_label`; (6) report words (reports, narratives, show me, find) -> report lookup, with the named label and region as filters; (7) anything else -> `out_of_scope`.
+  A "does X cause Y" question is a link marked `reframe`: the answer opens by saying the data cannot show one leads to the other, then gives the association. Labels are matched on normalised text (lower case, plural "s" dropped, longest phrase first)
+  with a small alias table (for example "altitude deviations" = Deviation - Altitude). "Other" and "Other / Unknown" are not matched by their bare name. Hazard-category nodes are not routed to (a bare "procedural deviation" means the anomaly label, which is isolated).
+- **Refusal reasons produced here:** `ranking_request`, `out_of_scope`, `unknown_label`, `dropped_region`, `month_out_of_range`, `future_month`, `series_not_viable`, `unclear_forecast` (new, not in the question tags), `no_path` (from `link()` returning `None`),
+  `no_evidence` (from Manya's `enough_evidence()`), `series_month_not_covered` (from `lookup()` returning `None`; the text comes from Riddhi's `explain_none`). `Answer.reason` is always one of these codes.
+- **Answer templates (`compose.py`):** one per evidence kind; every sentence names its evidence. Wording is "associated with"; the word "causes" is tested never to appear. A forecast answer needs `payload` keys `probabilities` ({model: p}), `actual`,
+  `base_rate_series`, `base_rate_pooled` and `caveat` (agreed with Riddhi's `forecast_evidence`); without a base rate and a caveat the row is not shown and the answer is a refusal. A region filter adds the "only about one report in five has a resolved airport" note.
+- **Check on the dev set:** all 20 dev questions are routed as tagged (`tests/test_assistant.py`; `no_evidence` and `no_path` are decided downstream by retrieval and the graph). On the real graph, the four dev link questions D05 to D08 have one-step paths (Fatigue -> Workload 64%, 240 reports;
+  Weather -> Deviation - Altitude 27%, 923; Communication Breakdown -> ATC Issue 38%, 8,203; Staffing -> Workload 97%, 251) and D15 has none. Not yet checked: the end-to-end report and forecast answers (need Manya's `search`/`enough_evidence` and Riddhi's `lookup`/`explain_none`).
+- **Open:** freeze the rules after the dev run (Day 6) and record it here; the test questions have not been used for any rule.

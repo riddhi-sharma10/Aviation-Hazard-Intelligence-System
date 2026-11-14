@@ -55,6 +55,7 @@ Each person exposes one function that returns `Evidence` objects, and Mehak's an
 | Manya | `retrieval.enough_evidence(hits)` | `bool` plus a reason string (the refusal rule) |
 | Mehak | `graph_evidence.link(source, target)` | `Evidence(kind="graph_path")` or `None` if no path |
 | Riddhi | `forecast_evidence.lookup(region, category, month)` | `Evidence(kind="forecast")` or `None` if outside the backtest |
+| Riddhi | `forecast_evidence.explain_none(region, category, month)` | the reason string for a `None` (so the assistant says why) |
 | Riddhi | `verify.check(evidence)` | per-citation verdict: supported / not supported / cannot tell |
 
 Mehak also keeps a tiny `tests/` fixture with hand-made `Evidence` objects so Manya and Riddhi can test against it before the real pieces exist.
@@ -87,12 +88,18 @@ Done when: the index builds from the real corpus, `search()` and `enough_evidenc
 You own the graph, and you build the part that turns a question into an answer.
 
 1. **Day 1:** push `types.py` (above) and a few hand-made `Evidence` fixtures.
-2. **Graph file:** regenerate it with `python scripts/build_graph.py` (it needs `labels_long.csv` and `asrs_clean.csv`; the graph JSON is not on disk right now). Keep `min_support` 20 (D-18) and the lift filter `--min-lift 1.5` (D-28, the default), which gives 765 edges and 4 isolated labels. Pull
-   `main` first: the lift filter was added on 2026-11-09, so an older graph file would have the earlier 1,241-edge version and different paths.
+2. **Graph file:** regenerate it with `python scripts/build_graph.py` (it needs `labels_long.csv` and `asrs_clean.csv`). Keep `min_support` 20 (D-18) and the lift filter `--min-lift 1.5` (D-28, the default).
+   D-28 records 765 edges; a local rebuild on 2026-11-14 (Mehak and Riddhi, independently) gives **762 edges** with the same **4 isolated labels** (Deviation / Discrepancy - Procedural,
+   No Specific Anomaly Occurred, Other, Logbook Entry). Treat the 3-edge gap as machine noise and quote 762 for a local graph and 765 for D-28. A graph file left over from before
+   2026-11-09 has the old 1,241-edge version with 3 isolated labels and different paths, so rebuild it rather than reusing it.
 3. **`src/ahis/assistant/graph_evidence.py`:** `link(source, target)` uses `build.resolve_node`, runs `search.astar_landmarks` and `search.explain_path`, and returns the path with each step's
    `cond_prob`, `n_acns` and supporting ACNs. Unknown label names, or no path, return `None` (never a guessed path). Always attach `ASSOCIATION_NOTE`.
 4. **`src/ahis/assistant/router.py`:** a rule-based router (keywords and label-name matching, no LLM) that decides which of the three question types it is: report lookup, link between
-   two labels, or forecast. Unknown or mixed questions go to a clear "I can't answer that" path. Write the rules down in D-30.
+   two labels, or forecast. It must send these to a refusal, each with the matching reason code from `configs/assistant_questions/` (`refuse_reason`): a **ranking request** ("which series has
+   the strongest forecast?", `ranking_request`), an **out-of-scope** question (live weather, advice, anything with no report, link or forecast intent, `out_of_scope`), a link with a **label that is not in the
+   taxonomy** (`unknown_label`), a forecast for a **dropped region** (Alaskan or Other, `dropped_region`) or a month outside 2024-01 to 2026-05 (`month_out_of_range`, `future_month`), and a mixed question
+   (for example forecast and link in one sentence). A link question with a valid label pair but no path is refused by `graph_evidence.link()` returning `None` (`no_path`), and a report question
+   with weak retrieval is refused by Manya's `enough_evidence()` (`no_evidence`). A "does X cause Y" question is answered as an association (reframed), not refused. Write the rules down in D-30.
 5. **`src/ahis/assistant/compose.py`:** `answer(question) -> Answer`. Fixed templates, one per evidence kind. Every sentence names its evidence (ACNs, path, forecast row). Calls Manya's
    `enough_evidence()` and refuses when it says no, and when the router cannot place the question. Wording rules: "associated with", never "causes"; forecasts always show the base rate.
 6. **`scripts/ask.py`:** a command-line way to ask one question and print the answer and its citations. This is the basis of the Phase 7 demo.
@@ -106,10 +113,10 @@ Done when: `python scripts/ask.py "<question>"` works for all three question typ
 
 You own the forecast results and the evaluation statistics, so you do the forecast piece and the part that measures whether the assistant is any good.
 
-1. **Get the predictions file.** `data/processed/forecast/predictions.csv` is gitignored and is **not on Manya's or Mehak's machines** (checked 2026-11-13). Best option: zip your original
-   file and share it over Drive, so everyone shows the same numbers. Fallback: `python scripts/run_forecast.py --include-b` regenerates it, but D-26 found that HistGradientBoosting
-   results are not reproducible across machines (depth 2 and 3 are within 0.001 val Brier, so another machine can pick the other one; hgb A+ PR-AUC was 0.293 on one machine and 0.264 on
-   another). Logistic regression reproduces exactly. So a regenerated file can differ from the Phase 3 tables for hgb; if so, say which file the assistant reads.
+1. **Get the predictions file.** `data/processed/forecast/predictions.csv` is gitignored. The **pinned file** is the original Phase 3 run (sha256 `f61442897e760a3c77c3b55ec9e3281c8105cdeea6a436300dc390295f128d96`,
+   3,656 rows), shared over Drive by Riddhi on 2026-11-14 with a README (D-31); put it at that path and check the hash. **Do not regenerate it** with `run_forecast.py --include-b`: D-26 found that
+   HistGradientBoosting results are not reproducible across machines (depth 2 and 3 are within 0.001 val Brier, so another machine can pick the other one; hgb A+ PR-AUC was 0.293 on one machine and
+   0.264 on another). Logistic regression reproduces exactly. The assistant reads the pinned file, so its numbers match the Phase 3 tables. The unzipped folder must not be committed.
 2. **`src/ahis/assistant/forecast_evidence.py`:** `lookup(region, category, month)` returns the model's probability, the actual outcome, the base rate, and the standing caveat. Decide which
    model and group to show and record it in D-31; the A+ control (both families) is the least biased choice, since showing B alone would favour the text signal. Only the 16 series and the
    test months 2024-01 to 2026-05 exist. Anything else (Alaskan, Other, a month outside the range, a future month) returns `None` and the assistant must say why, not invent a number.
