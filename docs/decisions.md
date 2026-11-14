@@ -805,3 +805,11 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - **Cost, measured on the dev questions:** the label pools shrink by 12 to 27% (Fatigue 1,073 -> 947; ATC Issue in Western-Pacific 783 -> 569; Ground Excursion 2,094 -> 1,725; Ground Incursion in Eastern 188 -> 134), all far above `min_hits` 3. The refusal rule still runs on the
   unfiltered search (D-32), so no dev answer changes to a refusal. The loss is reports that only the classifier vouches for; they can no longer be cited for a label. The classifier's labels are still used in the graph and in the forecast shares.
 - **To go back:** set `label_source: either` (or pass `label_source=` to `search`). The answer text in `compose.py` still says a report passes if the human codes or the classifier carry the label; it is changed to say human codes only.
+
+## D-34 Phase 5: retrieval and refusal rules frozen (2026-11-15, Manya)
+- Status: **FROZEN** for the test-question run. Mehak's router rules (D-30) are frozen separately and she records that herself.
+- **Frozen values** (`configs/project.yaml`, `assistant.retrieval`): `min_hits` 3, `min_score` 0.30 (D-29), `label_source` human (D-33), `default_k` 10, embedding model `sentence-transformers/all-MiniLM-L6-v2`.
+  **Frozen logic** (`compose.answer`, report branch, D-32): the similarity rule runs on the region-filtered search; if the question names a label, the label + region search must return at least `min_hits` reports.
+- **Evidence:** dev set 19 of 20 correct end to end (real index, graph and forecast module); the one wrong is D13, a known limit of the similarity rule (D-29), left as a reported failure and not patched with a keyword rule.
+  Everything above was chosen on the dev questions and 10 probe queries only. The test questions were never read for any retrieval or refusal choice.
+- **Rule from now on:** no change to these values or this logic before the test questions are scored once (`scripts/eval_assistant.py --split test --final`). A change after that is a new decision and the test result is reported with the old setting.

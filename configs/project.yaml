@@ -170,6 +170,7 @@ assistant:
     # D-29 (2026-11-14): chosen on the dev questions and 10 probe queries only (scripts/refusal_dev.py), never on the test
     # questions. 0.30 / 3 sits in the gap between the best off-topic query (3rd report 0.28) and the weakest real one (0.34).
     # It cannot catch an on-topic-sounding question about something absent from the data (D13); see D-29.
+    # FROZEN 2026-11-15 (D-34): min_hits, min_score and label_source do not change before the test questions are scored.
     min_hits: 3               # fewer retrieved reports than this -> refuse
     min_score: 0.30           # similarity a report needs to count as evidence
   answers: {}                 # Mehak (D-30): router rules and answer templates
