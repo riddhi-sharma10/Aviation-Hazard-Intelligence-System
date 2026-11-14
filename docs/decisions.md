@@ -766,7 +766,7 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - Seen in that check, not fixed: similarity search cannot read negation. For "reports where fatigue was a factor", two of the top five say "This was not a fatigue issue" and "There actually was no fatigue call" (they still carry the Fatigue label, so the label filter keeps them). The citation checker should not treat similarity as support; it checks the human codes.
 
 ## D-30 Phase 5: graph evidence, question router and answer builder (2026-11-14, Mehak)
-- Status: STARTED (rules written on the 20 dev questions only; not frozen). Code: `src/ahis/assistant/` (`types.py`, `graph_evidence.py`, `router.py`, `compose.py`), `scripts/ask.py`,
+- Status: **FROZEN 2026-11-15** (see the freeze note at the end of this entry). Code: `src/ahis/assistant/` (`types.py`, `graph_evidence.py`, `router.py`, `compose.py`), `scripts/ask.py`,
   `tests/test_assistant.py`, `tests/assistant_fixtures.py` (hand-made synthetic fixtures for Manya and Riddhi to test against).
 - **Graph used:** rebuilt 2026-11-14 with `min_support` 20 and `--min-lift 1.5`: **762 edges** (D-28 says 765; a 3-edge difference on a local rebuild, same as Riddhi's), 49 nodes, and the same 4 isolated
   labels (Deviation / Discrepancy - Procedural, No Specific Anomaly Occurred, Other, Logbook Entry). The graph file left on disk before that was the old 1,241-edge version with 3 isolated labels.
@@ -789,6 +789,10 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   (D01 to D04 and D13 need the search index file, which is not on my machine; D09 to D12 need Riddhi's `forecast_evidence`). Manya's 0861fa6 (`search()` returns `Evidence`, hazard filter) works with `compose.py` unchanged. The router does not use the hazard filter:
   a report question names a taxonomy label, which is already a filter. Re-run the script when the index and the forecast module are in place, then freeze.
 
+- **Update 2026-11-15 (Mehak), dev run and freeze:** pulled Manya's D-32 to D-34 and re-ran `scripts/run_dev_questions.py` on the real index, graph (762 edges) and Riddhi's forecast module: **19 of 20 correct, 0 blocked, 1 wrong (D13)**. D09 to D12 answer from the pinned predictions file; D04 is fixed by D-32. D13 is a known limit of the similarity rule (D-29) and is left as a reported failure, not patched with a keyword rule.
+  **Label filter:** I confirm D-33 (human codes only). The report answer already says a report passes the label filter only if the analysts' own codes carry the label, so no change to `compose.py` was needed.
+  **Freeze:** the router rules (`router.py`), the answer templates and refusal reason codes (`compose.py`) and `graph_evidence.link()` are frozen for the test-question run. `compose.answer(question) -> Answer` keeps its signature. The test questions were never opened or used for any rule. Any change after the test run is a new decision, and the test result is then reported with the old rules.
+
 ## D-32 Phase 5: refusal rule runs on region-only hits; the label is checked by count (2026-11-15, Manya, with Mehak's compose.py)
 - Status: DECIDED for the dev set; thresholds (`min_hits` 3, `min_score` 0.30) are unchanged and not yet frozen (Day 6). Code: `compose.answer()`, report branch; tests in `tests/test_assistant.py`.
 - **Problem:** D04 ("ground incursions in the Eastern region") was wrongly refused end to end. D-29 tuned the threshold on region-filtered hits only, but the answer builder also passes the label filter. Measured on the real index: region only
@@ -799,7 +803,7 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - **Dev run after the change (`scripts/run_dev_questions.py`, real index, graph rebuilt with `--min-support 20 --min-lift 1.5`, 762 edges):** 19 of 20 correct. The one wrong is D13, a known limit of the similarity rule (D-29), not touched here.
 - **Limit:** the label count only asks that enough reports carry the label (human codes or classifier labels, as in D-29); it does not check the text match between the question and those reports.
 
-## D-33 Phase 5: the label filter accepts human codes only (2026-11-15, Manya; Mehak to confirm)
+## D-33 Phase 5: the label filter accepts human codes only (2026-11-15, Manya; confirmed by Mehak 2026-11-15)
 - Status: DECIDED on dev; one config key, `assistant.retrieval.label_source: human` (was `either`, the default in code). Code: `retrieval.search` / `search_reports` read it when `label_source` is not passed. Tests: `tests/test_assistant_retrieval.py`.
 - **Why:** Riddhi's citation checker (2026-11-15) searched each of 43 labels by name with the filter on `either` and checked 430 citations against the human codes: 346 supported, 73 not, 11 could not be told, **83% precision**. Worst labels: Time Pressure 3 of 10,
   Troubleshooting 4 of 10, Confusion 5 of 10. On the answered dev report questions 6 of 15 citations (D01 to D03) had no human code for the label (D02, ATC Issue in Western-Pacific, 4 of 5). With `human` every cited report carries the label in the analysts' codes.
