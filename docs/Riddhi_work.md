@@ -4,6 +4,8 @@ Branch: `p3-predictor`. Source plan: `docs/PHASE2_3_PLAN.md` (section P3). Recor
 
 **Goal:** forecast whether an FAA-region x category month is *elevated*, and answer one question honestly: **does Model B (text-classifier shares) beat A+ (raw ASRS counts)?** B vs A alone proves nothing.
 
+> **Phase 5 (Assistant) plan: see the last section of this file, "Phase 5 - Assistant: Riddhi's implementation plan (D-31)".** Everything above that section is the finished Phase 3 predictor work (merged into `main` on 2026-11-03).
+
 **Rules that apply to every phase:** no future leakage (D-8), rolling-origin backtests only, no LLM calls (D-15), no numbers from synthetic data, do not change `elevated_flags` (D-4), `python -m pytest -q` passes before every commit, report negative results as plainly as positive ones.
 
 ## Inputs
@@ -246,3 +248,188 @@ Daily check-in message: what is done, what is blocked, what is needed from whom.
   same rows with real weather. Left: 6 regions, 16 series, 1,334 rows, **109 test positives** (not 140; `Other` carried
   34 of the 143). Apply the filter in Phase 2 identically to A, A+, A++ and B.
 - Pooled base rate: 0.187 over all months, 0.238 in the test period (see Phase 1 result).
+
+---
+
+# Phase 5 - Assistant: Riddhi's implementation plan (D-31)
+
+Source: `docs/phase5.md` (section "Riddhi"). Decision ID reserved for you: **D-31** (D-29 Manya, D-30 Mehak). Planned 2026-11-14; the team plan is about 7 working days and the code freeze is Dec 10.
+Your part: **forecast evidence, the citation checker, the evaluation and the write-up.** You are the one who measures whether the assistant is any good, so you also own the dev/test question split.
+
+**Rules that apply to every step** (from `CLAUDE.md`, D-15 and `phase5.md`): zero cost and no LLM calls; every claim carries a citation or the assistant refuses; a graph path is an association, never "causes";
+a forecast is always shown next to its base rate and series are never ranked (`docs/results/phase3_forecast.md`); index narratives only, never the synopsis, and the ACN is metadata; never tune on
+`configs/eval_sets/eval_acns.txt`; thresholds are tuned on **dev** questions only, frozen, and the **test** questions are scored once; no synthetic numbers in any result; no CSV or index goes into git;
+a test with every new function in `src/`; `python -m pytest -q` passes before every push; work in small commits straight to `main` with `git pull --rebase` first, under your own name.
+
+**Environment note:** in this shell plain `python` is 3.10 and has no pandas. Use `py` (3.13, has pandas and scikit-learn) or run `pip install -r requirements.txt` first. Baseline on 2026-11-14: `py -m pytest -q` = 146 passed.
+The human ASRS codes in `asrs_clean.csv` are JSON lists stored as text, so read the file with `ahis.asrs.loader.read_clean` (it parses them) and not with plain `pd.read_csv`.
+
+## What you build and who depends on whom
+
+| You deliver | File | Who needs it | When |
+|---|---|---|---|
+| The predictions file, shared | `data/processed/forecast/predictions.csv` (Drive zip) | Manya, Mehak (the same numbers everywhere) | Day 1 |
+| The frozen question set | `configs/assistant_questions/dev.yaml`, `test.yaml` | Manya and Mehak **cannot start tuning until this is committed** | Day 2 |
+| `forecast_evidence.lookup()` | `src/ahis/assistant/forecast_evidence.py` | Mehak's `compose.answer()` | Day 4 |
+| `verify.check()` | `src/ahis/assistant/verify.py` | your evaluation | Day 4 |
+| The evaluation | `scripts/eval_assistant.py` | the team, for tuning on dev | Day 5 |
+| The write-up and decision | `docs/results/phase5_assistant.md`, D-31 | the final report | Day 7 |
+
+You depend on: Mehak's `src/ahis/assistant/types.py` (`Evidence`, `Answer`, day 1), Manya's index and `search()` (real report citations, day 3 to 5) and Mehak's `compose.answer()` (day 5).
+Until those exist, code against Mehak's hand-made fixtures and a stub answerer of your own (testing only).
+
+---
+
+## Phase A - Setup and the shared predictions file (Day 1)
+
+- [x] `git pull --rebase origin main`: `origin/main` and local `main` are both at `2699cf8`, nothing new (2026-11-14). `py -m pytest -q` = 146 passed.
+- [x] Read (2026-11-14): D-26, D-27, D-28, `docs/KNOWN_LIMITATIONS.md`, `docs/results/phase4_summary.md`, `src/ahis/graph/` (`build.py`, `search.py`). What matters for this part:
+  - graph nodes are `axis:label` ids on the axes `anomaly`, `contributing_factor`, `human_factor`, plus `hazard` nodes (gold-derived, D-18). Label names repeat across axes, so a bare label is ambiguous;
+  - `search.explain_path` returns `{path: [bare labels], steps: [{from, to, confidence, cond_prob, n_acns, acns}], note}` (bare label names, **no axis**) and `ASSOCIATION_NOTE`;
+  - the graph has 765 edges after the lift filter (D-28), paths are about 2 hops, and its value is the supporting ACNs;
+  - the assistant must carry the standing limits: hgb is machine-dependent (D-26), the audit is small (D-26), Alaskan and Other are out (D-19), classifier labels are noisy.
+- [x] **Pinned the predictions file and checked it.** `data/processed/forecast/predictions.csv`: 270,376 bytes, 3,656 rows, 16 series, 457 test rows, 109 positives, months 2024-01 to 2026-05,
+  sha256 `f61442897e760a3c77c3b55ec9e3281c8105cdeea6a436300dc390295f128d96`; hgb A+ PR-AUC 0.264 and logreg A+ 0.286, as in the Phase 3 tables.
+  Zip with a README (hash, where to put it, do-not-regenerate note): `data/processed/forecast/predictions_phase3_pinned.zip` (41,714 bytes; round-trips to the same hash; gitignored).
+- [x] **Uploaded to Drive by Riddhi (2026-11-14)**; Manya and Mehak need the link and a confirmation that the hash matches. Original step: upload that zip and send the link to Manya and Mehak (neither has the file, checked 2026-11-13). Do not regenerate it for them (D-26).
+- [ ] Wait for Mehak's `types.py` (day 1). **Not on `main` yet** (`src/ahis/assistant/` does not exist, 2026-11-14). Until it lands, code against the shapes in `phase5.md`. Do not edit the `assistant:` section of `configs/project.yaml` yourself: Manya creates it (`retrieval`, `answers`, `evaluation`; yours is `evaluation`).
+- [ ] **Agree the payload keys with Manya and Mehak** (message drafted in the chat; not sent). Your checker reads what they produce. Corrected after reading the real graph code:
+  - report evidence: `payload = {"axis": "contributing_factor", "label": "Fatigue", "snippet": "...", "human_codes": {...}, "predicted_labels": {...}}`, `acns` as strings;
+  - graph_path evidence: `payload = {"steps": [{"source": "axis:label", "target": "axis:label", "from": "Label", "to": "Label", "cond_prob": 0.4, "n_acns": 57, "acns": ["..."]}], "note": ASSOCIATION_NOTE}`.
+    **Add the node ids (`source`, `target`) next to `explain_path`'s bare `from`/`to`**, otherwise the checker cannot tell which axis a label is on (the label names repeat across axes);
+  - forecast evidence: mine (Phase C);
+  - ACNs are **strings** everywhere: `read_clean` gives text ACNs, `labels_long.csv` gives integers, so coerce at the boundary. Axis names are the taxonomy ones (`anomaly`, `contributing_factor`, `human_factor`, `primary_problem`) plus `hazard`.
+  - the human codes in the clean file are lists of raw ASRS strings (for example "ATC Issue All Types"), not canonical labels: the checker maps them with `taxonomy.canonicalize`.
+- [x] D-31 stub opened in `docs/decisions.md` (the pinned file and its hash are recorded). It is not pushed yet.
+
+Done when: both teammates have the predictions file, the payload keys are agreed in writing, and the stub D-31 is pushed. **Open: the Drive upload, the payload-keys agreement, `types.py`, and the push.**
+
+## Phase B - The question set, written first (Day 1-2) **(blocks Manya and Mehak)**
+
+Files: `configs/assistant_questions/dev.yaml`, `configs/assistant_questions/test.yaml`, `tests/test_assistant_questions.py`.
+
+- [x] About **50 questions**, each with `id`, `question`, `type` (`report` / `link` / `forecast` / `other`), `expected` (`answer` / `refuse`), `must_reframe` (true for a causal question that must be answered as an association), `reason` (why a refusal is the right behaviour), and the gold hints needed to score it
+  (labels, region, category, month). The plan tags questions answerable or unanswerable; `must_reframe` is a flag on top of that. Record the choice in D-31.
+- [x] Suggested mix (adjust, but keep every type in both splits): about 30 answerable (about 10 report lookups, 10 label links, 10 forecasts) and about 20 unanswerable: a label that is not in the taxonomy, a link with no path in the graph,
+  a region or topic with no reports, the Alaskan or Other region, a month before 2024-01 or after 2026-05, a future month, a request to rank series as strongest or weakest, a causal question ("what causes X?") marked `must_reframe`,
+  and out-of-scope questions (weather today, advice). Also include a few edge cases: a valid label with a very rare partner, a label spelled differently from the taxonomy.
+- [x] **Split into dev and test**, stratified by type and by `expected`: about 20 dev and about 30 test. Dev is for Manya and Mehak to tune thresholds and router rules on; test is frozen and scored once.
+- [x] **Write the questions without looking at the assistant's outputs**, and never copy ACNs from `eval_acns.txt` into them. Use only the taxonomy (`configs/taxonomy_v1.yaml`), the 16 series in `data/processed/forecast/dataset.csv` and the graph's node list for valid names.
+- [x] Tests: every id is unique; every `expected` and `type` value is valid; every named label exists in the taxonomy (except those deliberately invalid, flagged `invalid_label: true`); forecast questions that should be answerable name one of the 16 series and a month in 2024-01..2026-05;
+  the dev and test files share no question; each split has every type.
+- [ ] Commit and push, then message the team: "questions are frozen, you can start tuning on dev only". Freeze the **test** file: after this commit it changes only with a written reason in D-31.
+
+Done when: the question set is committed with its test, and Manya and Mehak have been told.
+
+**Result (2026-11-14), written; not yet committed or pushed:** `configs/assistant_questions/dev.yaml` (20 questions), `configs/assistant_questions/test.yaml` (30), `configs/assistant_questions/FROZEN.txt` (parsed-content hash of the test file),
+`tests/test_assistant_questions.py` (10 tests). Full suite: 156 passed.
+- Mix: dev 12 answer + 8 refuse; test 18 answer + 12 refuse. Each type (report, link, forecast, other) and both expectations appear in both splits. 3 `must_reframe` causal link questions (1 dev, 2 test).
+  All 11 refusal reasons are used: no_evidence, not_in_data, unknown_label, no_path, dropped_region, month_out_of_range, future_month, series_not_viable, series_month_not_covered, ranking_request, out_of_scope.
+- Written from the taxonomy, the 16 series and the graph's node list only, before any assistant output existed. No ACN appears in any question (a test enforces it, and also checks the locked eval ACN list).
+- Gold checked against the real data: every answerable forecast question has a row in `predictions.csv`, and every forecast refusal has none (0 problems). Every answerable report question names a label (or region and label) with at least 53 human-coded reports (smallest: Southern airspace violations 53, Northwest Mountain weather 93). Link questions use direct graph edges (support 70 to 8,205 reports).
+- `no_path` questions use the 4 labels that are isolated after the lift filter (D-28): Deviation / Discrepancy - Procedural, No Specific Anomaly Occurred, Other, Logbook Entry. Checked on a graph I rebuilt on 2026-11-14 (762 edges; D-28 says 765, a 3-edge difference in a local rebuild).
+  If Mehak's graph differs in which labels are isolated, these questions need a re-check.
+- The tests were checked to fail on four deliberately broken questions (a month out of range, an uncovered month marked covered, an unknown label, an ACN-like number).
+- **Test file freeze:** `test.yaml` is pinned by hash in `FROZEN.txt`; a test fails if it changes. To change it, write the reason in D-31 and update the hash.
+
+## Phase C - `forecast_evidence.lookup()` (Day 3-4)
+
+Files: `src/ahis/assistant/forecast_evidence.py`, `tests/test_forecast_evidence.py`.
+
+- [ ] Load the pinned predictions file once (path from the `assistant:` config section, not hardcoded) and index it by `(region, category, month)`. Accept loose input (case, spaces, underscores) for region and category and normalise it.
+- [ ] `lookup(region, category, month) -> Evidence | None` returns `Evidence(kind="forecast")` with `acns = []`, `score = 1.0` and a payload holding: the probability from **both A+ models (logreg and hgb)**, the **actual outcome** (elevated or not), the **base rate** and the **standing caveat** text.
+  **Which model to show is decided here and recorded in D-31:** the A+ control, both families, because showing B alone would favour the text signal (`phase5.md`).
+- [ ] **Which base rate:** show the series' base rate known at forecast time (its elevated share before the test period, computed from `dataset.csv`) **and** the pooled test base rate 0.239. Do not show a base rate that uses the test outcomes without saying so. Record the choice.
+- [ ] Caveat text (fixed, in one place): forecasts here are weak (every model is only slightly above the 0.239 base rate, PR-AUC 0.25 to 0.29), an elevated month means a count above the 12-month mean plus one standard deviation, hgb numbers vary by machine (D-26), and the latest months may be incomplete (filing lag).
+- [ ] Return `None` outside the 16 series and the 29 test months. Add `explain_none(region, category, month) -> str` that gives the **reason**, so the assistant says why instead of inventing a number: unknown series; Alaskan or Other (dropped, D-19); a month before 2024-01 (training and tuning period, no out-of-sample forecast);
+  a month after 2026-05 (no data yet); a series that is not viable. The contract in `phase5.md` returns only `None`; this companion function is the agreed way to get the reason, so tell Mehak.
+- [ ] Do **not** add any function that ranks or sorts series by score (the write-up forbids it). A test checks that the module exposes none.
+- [ ] Tests (hand-made predictions file, synthetic, for testing only): a known row is found with the right probability, outcome and base rate; out-of-range inputs return `None` and a matching reason; input is normalised; the caveat is always present; the base rate is always present.
+
+Done when: Mehak can call `lookup()` and `explain_none()`, the model and base-rate choice is written in D-31, and tests pass.
+
+## Phase D - `verify.check()`, the citation checker (Day 3-4)
+
+Files: `src/ahis/assistant/verify.py`, `tests/test_verify.py`.
+
+- [ ] Types: a `Verdict` (ACN or evidence unit, claimed label, status `supported` / `not_supported` / `cannot_tell`, the signals used). `check(evidence) -> list[Verdict]` (one per citation).
+- [ ] **Signal 1, the one that decides: the human ASRS codes.** A report cited for label X is `supported` if X is in that report's human codes on the right axis (use `taxonomy.canonicalize`, so a raw value like "ATC Issue All Types" maps to its label; hazard categories via `map_hazard_categories`).
+  `not_supported` if the codes exist and X is absent. `cannot_tell` if the report has no codes on that axis or the ACN is not in the corpus. Never use the classifier's predicted labels for this verdict: they are what the graph was built from, so that would be circular.
+- [ ] **Signal 2, informational only: narrative similarity.** Compare the cited narrative with the other reports that carry the label in their human codes (TF-IDF cosine to the label's centroid, centroid built from the **train** split only, never `eval_acns`). Store the score and its percentile in the verdict; it does not change the status.
+  It exists so the write-up can say how often the two signals agree.
+- [ ] **Graph paths:** check the supporting ACNs of every edge against **both** end labels with the same rule, and report the result per edge. A low score here partly measures **classifier noise** (the graph came from predicted labels, micro F1 about 0.69 on contributing factors and 0.50 on human factors),
+  so keep the two readings separate in the write-up: "assistant error" cannot be told apart from "noisy label" without the hand-check.
+- [ ] **Forecast evidence:** `supported` if the probabilities, outcome and base rate in the payload match the predictions file; `not_supported` on any mismatch; `cannot_tell` if the row is missing.
+- [ ] Load the codes once through `loader.read_clean` into a dict keyed by string ACN (the clean file has ACNs as text, the labels file as numbers, so coerce). Do not keep the whole 112 MB table inside the verdicts.
+- [ ] Tests (tiny hand-made corpus): label present gives supported; label absent gives not_supported; missing codes or unknown ACN gives cannot_tell; canonicalisation works; a graph path with one unsupported edge is reported per edge; a mismatched forecast row is not_supported; signal 2 never changes the status;
+  an ACN type mismatch (int vs str) is handled.
+
+Done when: `check()` works on report, graph_path and forecast evidence with tests passing, and the circularity note is written down for the write-up.
+
+## Phase E - `scripts/eval_assistant.py` (Day 5)
+
+Files: `scripts/eval_assistant.py`, `src/ahis/assistant/evaluation.py` (the logic, so it is testable), `tests/test_evaluation.py`.
+
+- [ ] Run a question set through Mehak's `answer(question) -> Answer` and score it. Until `compose.answer()` exists, run a stub answerer (testing only).
+- [ ] Metrics, each with a **bootstrap interval that resamples questions** (citations are nested inside questions, so do not resample citations alone; reuse `ahis.eval.metrics.bootstrap_ci` and write a small cluster version):
+  - **citation precision:** supported / (supported + not_supported); `cannot_tell` is reported separately, and the table also gives a lower bound (cannot_tell counted as wrong) and an upper bound (cannot_tell dropped);
+  - **refusal accuracy** on unanswerable questions (did it refuse?) and on answerable ones (did it answer?), with the confusion matrix;
+  - **wrongly refused** (answerable but refused) and **wrongly answered** (unanswerable but answered), as counts and shares;
+  - the same by question type (report / link / forecast / other).
+- [ ] **Automatic wording checks** over every answer, reported as pass/fail counts: no "cause", "causes" or "caused" for a graph path; every forecast answer shows the base rate; no series-ranking words ("strongest", "weakest", "best series"); every non-refused answer has at least one citation;
+  a `must_reframe` question's answer uses "associated with" wording.
+- [ ] **Guard for the test set:** `--split dev` is free to run any time. `--split test` requires `--final`, records the git commit hash, the date and the frozen thresholds in `data/processed/assistant/test_run.json`, and refuses to run again while that file exists (delete it only with a written reason in D-31). This enforces "scored once".
+- [ ] Save per-question results (question id, answer text, citations, verdicts, flags) to `data/processed/assistant/eval_<split>.jsonl` (gitignored) and the summary table to `docs/results/phase5_assistant_<split>.md`.
+- [ ] Tests (synthetic, for testing only): a hand-made all-correct set scores 1.0 with zero wrong refusals; a deliberately wrong set (cites unrelated reports, refuses everything, answers everything) scores poorly and the bad cases are counted; the interval contains the point estimate;
+  the test-set guard blocks a second run; the wording checks fire on a planted "causes".
+- [ ] Run on the **dev** questions as soon as Mehak's `answer()` exists and send Manya and Mehak the failure list so they can tune thresholds and rules.
+
+Done when: the harness runs end to end on dev questions with the real components, the test guard works, and tests pass.
+
+## Phase F - Hand-check of 30 citations (Day 6)
+
+- [ ] Draw about 30 citations from the **dev** run (never from the test run), stratified: report, graph-edge and forecast citations, and each automatic verdict (supported, not supported, cannot tell), with a fixed random seed recorded in D-31.
+- [ ] **Judge them blind:** read the narrative (or check the forecast row) and write your own verdict for each **before** looking at the automatic one. Keep the sheet in `docs/results/phase5_handcheck.md` (acn, claim, your verdict, the automatic verdict, a one-line reason).
+- [ ] Report agreement with an interval (n is small, so say it is wide), the confusion between your verdicts and `verify.py`'s, and Cohen's kappa. List every disagreement and say which side was wrong.
+  This tells the reader how far `verify.py` can be trusted and how much of a low graph-citation score is classifier noise.
+- [ ] Fix `verify.py` only for real bugs found here (then re-run dev), not to raise the score.
+- [ ] Finish **D-31**: the model and base-rate choice for forecasts, the question-set design and split, the verification rule, the scoring metrics, the test-once guard, and the hash of the predictions file.
+
+Done when: the hand-check table and D-31 are pushed, and Manya and Mehak have frozen their thresholds and rules (their day 6).
+
+## Phase G - Final run and write-up (Day 7)
+
+- [ ] Confirm with Manya and Mehak that thresholds and rules are frozen and committed. Then run `py scripts/eval_assistant.py --split test --final` **once**.
+- [ ] `docs/results/phase5_assistant.md`: the setup (what the assistant is made of, which files it reads), the results tables with intervals (citation precision with both readings, refusal accuracy, wrong refusals, by type, wording checks), the hand-check agreement,
+  the **failure cases listed plainly** (each failing question, what happened, why), and the limits: only 19.4% of reports have a resolved airport, the latest months are incomplete (filing lag), classifier labels are noisy, forecasts are weak, hgb is not reproducible across machines,
+  about 30 test questions give wide intervals, the router is rule-based and was tuned on a small dev set, and `verify.py` was checked on only 30 hand-judged citations. Report negative results as plainly as positive ones.
+- [ ] Tick Phase 5 in `docs/ROADMAP.md` and `CLAUDE.md` ("Current phase"), and bring the stale status table in `README.md` up to date (it still says Phase 0 complete and Phase 1 in progress). Add the new Phase 5 limits to `docs/KNOWN_LIMITATIONS.md`.
+- [ ] Run `py -m pytest -q`, then push (`git pull --rebase` first). Tell the team the results file is final so Phase 7 integration can use it.
+
+Done when: the question set is committed, `eval_assistant.py` produces the test results table on real data, the write-up is in `docs/results/`, the roadmap, `CLAUDE.md` and README are updated, and tests pass.
+
+---
+
+## Timeline (7 days, finish well before the Dec 10 freeze)
+
+| Day | Phase | Output |
+|---|---|---|
+| 1 | A, start B | predictions file shared, payload keys agreed, D-31 stub |
+| 2 | B | question set committed (dev and test), team told |
+| 3-4 | C and D | `forecast_evidence.py`, `verify.py`, tests |
+| 5 | E | evaluation harness, first run on dev, failure list to the team |
+| 6 | F | 30-citation hand-check, D-31 finished |
+| 7 | G | test questions scored once, `phase5_assistant.md`, docs updated |
+
+Daily check-in message: what is done, what is blocked, what you need from whom.
+
+## Blockers and risks for this part
+
+- **Blocks others:** the question set (day 2) and `forecast_evidence.lookup()` (day 4). **Blocked by:** Mehak's `types.py` (day 1), Manya's index and `search()` for real report citations, Mehak's `answer()` for the real evaluation. Use fixtures and a stub meanwhile.
+- **Circular checking:** the checker uses the human codes, but graph-edge ACNs come from classifier labels. A low graph score mixes classifier noise with assistant errors; show both readings and use the hand-check to size the noise.
+- **Tuning on the test set:** the only protection is the guard and discipline. Do not look at test answers while tuning, and do not change the test file after the freeze without writing why in D-31.
+- **Writing questions after seeing outputs:** that biases the question set towards what the assistant already does well. Write them first, from the taxonomy and the series list only.
+- **Small sets, wide intervals:** about 30 test questions and 30 hand-checked citations. Say so, and do not read small differences as results.
+- **Overclaiming:** no "causes", no series ranking, no forecast without its base rate, no number from synthetic data.
+- **Machine differences:** hgb probabilities depend on the machine (D-26). The assistant must read the one pinned file, and the write-up must name it.
+- **Environment:** `python` is 3.10 without pandas in this shell; use `py`.
