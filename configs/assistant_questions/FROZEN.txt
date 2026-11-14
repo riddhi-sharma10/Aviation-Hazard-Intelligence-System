@@ -1,0 +1,3 @@
+# Parsed-content hash of configs/assistant_questions/test.yaml, frozen 2026-11-14 (D-31). Line endings do not matter.
+# To change the test questions: write the reason in docs/decisions.md D-31, then update this value.
+test_sha256: f74269b7e66c9e99801d668ea4e331ea5170c0dadb70ea010a9ec7c7bc239c53
