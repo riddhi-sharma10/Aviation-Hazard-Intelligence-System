@@ -170,4 +170,9 @@ assistant:
     min_hits: 3               # fewer retrieved reports than this -> refuse
     min_score: 0.30           # similarity a report needs to count as evidence
   answers: {}                 # Mehak (D-30): router rules and answer templates
-  evaluation: {}              # Riddhi (D-31): question-set path, metrics, bootstrap settings
+  evaluation:                 # Riddhi (D-31): forecast evidence, question set, metrics
+    # The predictions file the assistant reads (pinned in D-31; do not regenerate it, hgb differs across machines, D-26).
+    predictions_path: data/processed/forecast/predictions.csv
+    predictions_sha256: f61442897e760a3c77c3b55ec9e3281c8105cdeea6a436300dc390295f128d96
+    # Series base rates before the test period (16 numbers), made by scripts/make_forecast_base_rates.py.
+    base_rates_path: configs/forecast_base_rates.yaml
