@@ -706,3 +706,17 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   filter. The graph is therefore a modest demonstration for A*; its value is the cited supporting ACNs, not path length.
 - Labels used: regenerated locally with `scripts/label_corpus.py` (reproduces Manya's labelling check to within rounding).
 
+## D-31 Phase 5: forecast evidence, citation checker and evaluation (2026-11-14, Riddhi)
+- Status: STARTED. Stub opened so the ID is taken; sections below are filled in as each part is decided.
+- **Predictions file the assistant reads (pinned):** `data/processed/forecast/predictions.csv`, my original Phase 3 run, sha256 `f61442897e760a3c77c3b55ec9e3281c8105cdeea6a436300dc390295f128d96`,
+  270,376 bytes, 3,656 rows (457 test rows x 4 groups x 2 models), months 2024-01 to 2026-05. Checked 2026-11-14: hgb A+ PR-AUC 0.264,
+  logreg A+ 0.286 (the Phase 3 tables). Zipped and uploaded to Drive 2026-11-14 for Manya and Mehak; not regenerated, because HistGradientBoosting is not reproducible across
+  machines (D-26). Logistic regression reproduces exactly.
+- To decide and record here: which model and group the forecast answer shows, which base rate, the question-set design and the dev/test split,
+  the verification rule, the scoring metrics, the test-once guard, and the hand-check sample.
+- **Question set (decided 2026-11-14):** `configs/assistant_questions/dev.yaml` (20) and `test.yaml` (30), 50 in all, stratified so each split has every
+  type (report, link, forecast, other) and both expectations. 30 should be answered and 20 refused. Dev is for Manya and Mehak to tune on; test is frozen
+  (parsed-content hash in `FROZEN.txt`, enforced by `tests/test_assistant_questions.py`) and scored once. Written from the taxonomy, the 16 forecast series and the graph's
+  node list, before any assistant output existed; no ACN appears in a question. Tags: `type`, `expected` (answer or refuse), `must_reframe` (a "does X cause Y" link question
+  that must be answered as an association; 3 of them), and a `refuse_reason` from 11 values. Refusals that depend on the data were checked against it: forecast rows exist or not as tagged,
+  the `no_path` questions use the 4 labels isolated after the lift filter (D-28), the unknown-label questions name things that are not in the taxonomy.
