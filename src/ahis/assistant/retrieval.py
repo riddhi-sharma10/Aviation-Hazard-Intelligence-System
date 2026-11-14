@@ -3,8 +3,11 @@
     hits = search("pilot fatigue on a long duty day", k=10, region="Southern", months=("2024-01", "2026-05"))
     ok, reason = enough_evidence(hits)        # False -> the assistant must refuse and say why
 
-A hit is a ReportHit. `hit.payload()` is the dict the report evidence carries, in the shape Riddhi's citation
-checker reads: acn (a STRING), axis, label, snippet, human_codes and predicted_labels.
+`search()` returns `Evidence(kind="report")` objects, the shape compose.py and the citation checker read (ahis.assistant.types):
+acns=[acn] (a STRING), score = cosine similarity, and a payload with acn, axis, label, snippet, human_codes and predicted_labels.
+`search_reports()` is the same search returning the richer `ReportHit` objects; `to_evidence()` turns one into the other.
+Filters: region, months (inclusive 'YYYY-MM' pair), label (human and/or predicted) and hazard (a hazard category such as
+"runway_ground_safety"). A filter that matches nothing returns an empty list.
 
 Search is exact (a dot product over L2-normalised vectors): at about 51k reports x 384 dimensions this takes
 milliseconds, so no approximate index (faiss) is needed, and filters are plain boolean masks.
@@ -15,6 +18,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Sequence
 
 import numpy as np
 import pandas as pd
@@ -22,8 +26,15 @@ import pandas as pd
 from ..asrs import taxonomy
 from ..config import load_config, resolve
 from . import index as index_mod
+from .types import Evidence
 
 LABEL_SOURCES = ("human", "predicted", "either")
+AXIS_ORDER = ("anomaly", "contributing_factor", "human_factor", "primary_problem")   # which axis a label is cited on
+
+
+def _hazard_key(text: str) -> str:
+    """'Runway Ground Safety', 'runway-ground-safety' and 'runway_ground_safety' are the same hazard category."""
+    return "_".join(str(text).lower().replace("-", " ").replace("_", " ").split())
 
 
 @dataclass
@@ -54,6 +65,7 @@ class ReportIndex:
         self.meta = meta.reset_index(drop=True)
         self.info = info or {}
         self._by_label: dict[str, dict[str, np.ndarray]] | None = None
+        self._by_hazard: dict[str, np.ndarray] | None = None
 
     @classmethod
     def load(cls, index_dir: str | Path) -> "ReportIndex":
@@ -76,8 +88,18 @@ class ReportIndex:
             self._by_label = {k: {s: np.unique(np.array(v, dtype=int)) for s, v in d.items()} for k, d in acc.items()}
         return self._by_label
 
+    def _hazard_rows(self) -> dict[str, np.ndarray]:
+        """normalised hazard category -> row numbers of the reports in that category (from the human anomaly codes)."""
+        if self._by_hazard is None:
+            acc: dict[str, list[int]] = {}
+            for i, text in enumerate(self.meta["hazard_categories"]):
+                for h in json.loads(text or "[]"):
+                    acc.setdefault(_hazard_key(h), []).append(i)
+            self._by_hazard = {k: np.array(v, dtype=int) for k, v in acc.items()}
+        return self._by_hazard
+
     def _candidates(self, region: str | None, months: tuple[str | None, str | None] | None,
-                    label: str | None, label_source: str) -> np.ndarray:
+                    label: str | None, label_source: str, hazard: str | None = None) -> np.ndarray:
         """Row numbers that pass every filter."""
         mask = np.ones(len(self), dtype=bool)
         if region is not None:
@@ -89,6 +111,8 @@ class ReportIndex:
             if hi is not None:
                 mask &= (self.meta["month"] <= hi).to_numpy()
         rows = np.flatnonzero(mask)
+        if hazard is not None:
+            rows = np.intersect1d(rows, self._hazard_rows().get(_hazard_key(hazard), np.array([], dtype=int)))
         if label is not None:
             if label_source not in LABEL_SOURCES:
                 raise ValueError(f"label_source must be one of {LABEL_SOURCES}")
@@ -103,8 +127,8 @@ class ReportIndex:
     # ------------------------------------------------------------------ search
     def search_vector(self, query_vec: np.ndarray, k: int = 10, region: str | None = None,
                       months: tuple[str | None, str | None] | None = None, label: str | None = None,
-                      label_source: str = "either") -> list[ReportHit]:
-        rows = self._candidates(region, months, label, label_source)
+                      label_source: str = "either", hazard: str | None = None) -> list[ReportHit]:
+        rows = self._candidates(region, months, label, label_source, hazard)
         if rows.size == 0 or k <= 0:
             return []
         scores = self.emb[rows] @ np.asarray(query_vec, dtype=np.float32).reshape(-1)
@@ -143,10 +167,12 @@ def default_encoder():
     return _cache["encoder"]
 
 
-def search(query: str, k: int | None = None, region: str | None = None,
-           months: tuple[str | None, str | None] | None = None, label: str | None = None,
-           label_source: str = "either", *, index: ReportIndex | None = None, encoder=None) -> list[ReportHit]:
-    """Top-k reports for a free-text query, optionally restricted by region, months (inclusive 'YYYY-MM' pair) or label.
+def search_reports(query: str, k: int | None = None, region: str | None = None,
+                   months: tuple[str | None, str | None] | None = None, label: str | None = None,
+                   label_source: str = "either", hazard: str | None = None, *,
+                   index: ReportIndex | None = None, encoder=None) -> list[ReportHit]:
+    """Top-k reports for a free-text query as ReportHit objects, optionally restricted by region, months (inclusive
+    'YYYY-MM' pair), label or hazard category.
 
     `index` and `encoder` are injectable so tests can use a tiny corpus and a fake encoder.
     """
@@ -154,15 +180,52 @@ def search(query: str, k: int | None = None, region: str | None = None,
     encoder = encoder or default_encoder()
     k = k if k is not None else _settings()["default_k"]
     q = np.asarray(encoder([query]), dtype=np.float32)[0]
-    return index.search_vector(q, k=k, region=region, months=months, label=label, label_source=label_source)
+    return index.search_vector(q, k=k, region=region, months=months, label=label, label_source=label_source, hazard=hazard)
 
 
-def enough_evidence(hits: list[ReportHit], min_hits: int | None = None,
+def to_evidence(hit: ReportHit, label: str | None = None) -> Evidence:
+    """One retrieved report as Evidence(kind="report"), the shape compose.py and the citation checker read.
+
+    When the search was restricted to `label`, the evidence cites the report FOR that label: payload axis and label say which
+    claim to check (the first axis, in AXIS_ORDER, on which the report carries the label in its human codes or its predicted
+    labels). Without a label the claim is only "this report is similar to the question", so axis and label are None.
+    """
+    axis, canonical = None, None
+    if label is not None:
+        want = taxonomy.normalize(label)
+        for a in AXIS_ORDER:
+            for lab in [*hit.human_codes.get(a, []), *hit.predicted_labels.get(a, [])]:
+                if taxonomy.normalize(lab) == want:
+                    axis, canonical = a, lab
+                    break
+            if axis:
+                break
+    if label is None:
+        claim = f"report {hit.acn} is similar to the question (similarity {hit.score:.2f})"
+    elif axis:
+        claim = f"report {hit.acn} carries the label {canonical} ({axis})"
+    else:
+        claim = f"report {hit.acn} was retrieved for the label {label}"
+    return Evidence(kind="report", claim=claim, acns=[hit.acn], payload=hit.payload(axis=axis, label=canonical or label),
+                    score=hit.score)
+
+
+def search(query: str, k: int | None = None, region: str | None = None,
+           months: tuple[str | None, str | None] | None = None, label: str | None = None,
+           label_source: str = "either", hazard: str | None = None, *,
+           index: ReportIndex | None = None, encoder=None) -> list[Evidence]:
+    """Same search as `search_reports`, returning Evidence(kind="report") objects. This is the function compose.py calls."""
+    hits = search_reports(query, k=k, region=region, months=months, label=label, label_source=label_source,
+                          hazard=hazard, index=index, encoder=encoder)
+    return [to_evidence(h, label=label) for h in hits]
+
+
+def enough_evidence(hits: Sequence[ReportHit | Evidence], min_hits: int | None = None,
                     min_score: float | None = None) -> tuple[bool, str]:
-    """The refusal rule. Returns (ok, reason); reason is empty when ok.
+    """The refusal rule. Returns (ok, reason); reason is empty when ok. Works on ReportHit or Evidence objects (it reads `.score`).
 
     Refuse unless at least `min_hits` retrieved reports have similarity >= `min_score`. The defaults come from
-    configs/project.yaml (assistant.retrieval) and are placeholders until they are chosen on the dev questions.
+    configs/project.yaml (assistant.retrieval); D-29 records how they were chosen and what the rule cannot catch.
     """
     if min_hits is None or min_score is None:
         s = _settings()
