@@ -163,6 +163,9 @@ assistant:
     index_dir: data/processed/assistant
     labels_path: data/processed/labels/labels_long.csv
     default_k: 10
+    # Which labels the label filter accepts: "human" (analysts' codes only), "predicted" (classifier) or "either".
+    # D-33 (2026-11-15): "human". With "either", 83% of 430 citations were supported by human codes (Riddhi's check).
+    label_source: human
     # Refusal rule (enough_evidence): answer only if at least min_hits of the top 10 reports have similarity >= min_score.
     # D-29 (2026-11-14): chosen on the dev questions and 10 probe queries only (scripts/refusal_dev.py), never on the test
     # questions. 0.30 / 3 sits in the gap between the best off-topic query (3rd report 0.28) and the weakest real one (0.34).

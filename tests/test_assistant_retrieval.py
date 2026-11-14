@@ -138,7 +138,12 @@ def test_label_filter_sources_and_normalisation(index):
     # Time Pressure is only in the classifier's predictions, never in the human codes
     assert {h.acn for h in rt.search_reports("x", label="Time Pressure", label_source="predicted", **kw)} == {"9000005"}
     assert rt.search_reports("x", label="Time Pressure", label_source="human", **kw) == []
-    assert {h.acn for h in rt.search_reports("x", label="Time Pressure", **kw)} == {"9000005"}   # default: either
+    assert {h.acn for h in rt.search_reports("x", label="Time Pressure", label_source="either", **kw)} == {"9000005"}
+    # D-33: the default comes from the config and is "human", so a classifier-only report is not returned for a label
+    assert rt._settings()["label_source"] == "human"
+    assert rt.search_reports("x", label="Time Pressure", **kw) == []
+    assert {h.acn for h in rt.search_reports("x", label="fatigue", **kw)} == {"9000001", "9000005"}
+    assert all(e.payload["human_codes"] for e in rt.search("x", label="fatigue", **kw))
     with pytest.raises(ValueError):
         rt.search_reports("x", label="Fatigue", label_source="bogus", **kw)
 
@@ -242,8 +247,8 @@ def test_evidence_for_a_label_names_the_axis_and_canonical_label(index):
     assert {e.acns[0] for e in ev} == {"9000001", "9000005"}
     assert all(e.payload["axis"] == "human_factor" and e.payload["label"] == "Fatigue" for e in ev)
     assert all("carries the label Fatigue" in e.claim for e in ev)
-    # Time Pressure is only a predicted label; it is still cited on its axis
-    tp = rt.search("x", k=10, label="Time Pressure", index=index, encoder=fake_encode)
+    # Time Pressure is only a predicted label; with label_source="predicted" it is still cited on its axis
+    tp = rt.search("x", k=10, label="Time Pressure", label_source="predicted", index=index, encoder=fake_encode)
     assert [e.acns for e in tp] == [["9000005"]] and tp[0].payload["axis"] == "human_factor"
 
 

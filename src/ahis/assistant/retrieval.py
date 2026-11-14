@@ -169,16 +169,19 @@ def default_encoder():
 
 def search_reports(query: str, k: int | None = None, region: str | None = None,
                    months: tuple[str | None, str | None] | None = None, label: str | None = None,
-                   label_source: str = "either", hazard: str | None = None, *,
+                   label_source: str | None = None, hazard: str | None = None, *,
                    index: ReportIndex | None = None, encoder=None) -> list[ReportHit]:
     """Top-k reports for a free-text query as ReportHit objects, optionally restricted by region, months (inclusive
     'YYYY-MM' pair), label or hazard category.
 
+    `label_source` is "human", "predicted" or "either"; when left out it comes from configs/project.yaml
+    (assistant.retrieval.label_source, "human" since D-33, so every cited report carries the label in the analysts' codes).
     `index` and `encoder` are injectable so tests can use a tiny corpus and a fake encoder.
     """
     index = index or default_index()
     encoder = encoder or default_encoder()
     k = k if k is not None else _settings()["default_k"]
+    label_source = label_source or _settings()["label_source"]
     q = np.asarray(encoder([query]), dtype=np.float32)[0]
     return index.search_vector(q, k=k, region=region, months=months, label=label, label_source=label_source, hazard=hazard)
 
@@ -212,7 +215,7 @@ def to_evidence(hit: ReportHit, label: str | None = None) -> Evidence:
 
 def search(query: str, k: int | None = None, region: str | None = None,
            months: tuple[str | None, str | None] | None = None, label: str | None = None,
-           label_source: str = "either", hazard: str | None = None, *,
+           label_source: str | None = None, hazard: str | None = None, *,
            index: ReportIndex | None = None, encoder=None) -> list[Evidence]:
     """Same search as `search_reports`, returning Evidence(kind="report") objects. This is the function compose.py calls."""
     hits = search_reports(query, k=k, region=region, months=months, label=label, label_source=label_source,
