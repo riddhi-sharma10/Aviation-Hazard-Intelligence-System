@@ -720,3 +720,36 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   node list, before any assistant output existed; no ACN appears in a question. Tags: `type`, `expected` (answer or refuse), `must_reframe` (a "does X cause Y" link question
   that must be answered as an association; 3 of them), and a `refuse_reason` from 11 values. Refusals that depend on the data were checked against it: forecast rows exist or not as tagged,
   the `no_path` questions use the 4 labels isolated after the lift filter (D-28), the unknown-label questions name things that are not in the taxonomy.
+
+## D-29 Phase 5 retrieval: local embeddings, exact search, narrative only (2026-11-14, Manya)
+- Status: DECIDED for the retrieval side (2026-11-14, Manya). Index built on the full corpus; thresholds chosen on dev only (below). Code: `src/ahis/assistant/{index,retrieval,retrieval_check}.py`,
+  `scripts/build_index.py`, `scripts/retrieval_check.py`, `scripts/refusal_dev.py`, `tests/test_assistant_retrieval.py`. Results: `docs/results/phase5_retrieval.md`, `docs/results/phase5_refusal_dev.md`.
+- Embedding model: `sentence-transformers/all-MiniLM-L6-v2` (22M parameters, 384 dimensions, runs on CPU, free, no account). Timed on 1,000
+  real narratives on this laptop: 22 reports/s, so the full corpus (51,319 reports) takes about 40 minutes, once. `BAAI/bge-small-en-v1.5`
+  (512-token input) was started for comparison and stopped: it is a 12-layer model reading twice the tokens, so it cannot be cheaper, and the
+  full run would be several hours.
+- Known limit: MiniLM reads only the first 256 tokens. The median narrative is 231 words and the 90th percentile 638 words, so more than half the
+  reports are cut off and similarity is based on the start of the narrative. Not fixed (chunking would multiply the index size and the run time).
+- Only the narrative is embedded: never the synopsis (analyst-written, leaks the codes, CLAUDE.md) and never the ACN. The snippet shown in a citation is
+  the first 400 characters of the narrative.
+- Search is exact (dot product over L2-normalised vectors, NumPy). At 51k x 384 this takes milliseconds, so faiss is not needed and was left out
+  of `requirements.txt`; filters (region, months, label) are plain masks.
+- ACNs are strings everywhere in the assistant (`labels_long.csv` stores integers; the clean table and the index store text), as Riddhi's checker needs.
+- Each hit carries both the human ASRS codes and the classifier's predicted labels, so the citation checker can use the human codes (independent of the classifier).
+- Region and split follow `scripts/label_corpus.py` exactly (`faa_region` for resolved airports, else "Other"; train / val / test from `splits`).
+- Index: 51,319 reports (all usable reports, same count as the Phase 2 labelling), 384 dimensions, built in 2,264 s (about 38 minutes, CPU).
+- Refusal rule (`enough_evidence`): answer only if at least `min_hits` of the top 10 reports have cosine similarity >= `min_score`; otherwise refuse and say why.
+  **Chosen: min_hits 3, min_score 0.30**, on the dev questions only (`scripts/refusal_dev.py`; `test.yaml` was never opened). Only 5 dev questions test retrieval
+  (D01 to D04 answer, D13 refuse), so 10 probe queries were added, written before any score was seen: 5 off-topic (cake recipe, stock prices, restaurants,
+  knitting, football) and 5 aviation. Total 11 queries, so this bounds the threshold and does not tune it finely. The 0.30 / 3 setting sits between the best off-topic
+  query (3rd-best report 0.283) and the weakest legitimate one (D04, 0.344). The values equal the placeholders written before any score existed; the data did not move them.
+- **What the rule cannot do (read this before presenting it): it answers D13** ("reports about a satellite colliding with a spacecraft"). Its top reports are real collisions
+  (a strike by another air carrier, a near mid-air with a UAS) and score 0.39 to 0.44, above the legitimate region-limited D04 (0.32 to 0.37). No similarity cutoff separates them: a
+  cutoff that refuses D13 (above 0.44) also refuses D04. A question that sounds on-topic but names something absent from the data needs a second check outside similarity (for example,
+  an entity or label that is not in the taxonomy). The off-topic probes are refused correctly; the on-topic-but-absent case is not. Reported to Riddhi: D13 is a fair, hard question, not too easy.
+- Retrieval check (`docs/results/phase5_retrieval.md`, label name as the query, human codes as truth, 44 labels): macro precision@10 0.502 [0.414, 0.595] against a mean prevalence of 0.136; 38 of
+  44 labels beat their own prevalence. Specific labels work (Fatigue 0.90 against 0.018 prevalence, MEL 0.70). Broad or abstract ones do not (Aircraft 0.20 against 0.416, Inflight Event / Encounter
+  0.10 against 0.250, Environment - Non Weather Related 0.10 against 0.132, Aircraft Equipment 0.40 against 0.410), and two labels score 0 (Other, 8 reports; No Specific Anomaly Occurred, 632 reports). So a label name alone is not a
+  reliable query for a broad label; per-label intervals are wide (10 reports each).
+- Limits: the start of each narrative only (256 tokens); region questions rest on the 19.4% of reports with a resolved airport (Eastern 1,346 and Western-Pacific 1,649 reports in the index);
+  one embedding model tried (the second was stopped, see above); the 11-query tuning set is tiny.

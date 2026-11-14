@@ -150,3 +150,24 @@ predictor:
     hidden: [8, 3, 8]
     min_history_months: 24     # a region's first months get no score (the model has not seen enough history)
     max_iter: 600
+
+assistant:
+  # Phase 5 (docs/phase5.md). One sub-key per owner so nobody edits another person's lines:
+  # retrieval = Manya (D-29), answers = Mehak (D-30), evaluation = Riddhi (D-31).
+  retrieval:
+    # Narrative text only is embedded - never the synopsis (it leaks the codes) and never the ACN.
+    embedding_model: sentence-transformers/all-MiniLM-L6-v2   # proposed; D-29 records the final choice
+    batch_size: 64
+    shard_size: 2000          # reports per saved shard, so an interrupted index build resumes
+    snippet_chars: 400        # start of the narrative kept as the citation snippet
+    index_dir: data/processed/assistant
+    labels_path: data/processed/labels/labels_long.csv
+    default_k: 10
+    # Refusal rule (enough_evidence): answer only if at least min_hits of the top 10 reports have similarity >= min_score.
+    # D-29 (2026-11-14): chosen on the dev questions and 10 probe queries only (scripts/refusal_dev.py), never on the test
+    # questions. 0.30 / 3 sits in the gap between the best off-topic query (3rd report 0.28) and the weakest real one (0.34).
+    # It cannot catch an on-topic-sounding question about something absent from the data (D13); see D-29.
+    min_hits: 3               # fewer retrieved reports than this -> refuse
+    min_score: 0.30           # similarity a report needs to count as evidence
+  answers: {}                 # Mehak (D-30): router rules and answer templates
+  evaluation: {}              # Riddhi (D-31): question-set path, metrics, bootstrap settings
