@@ -99,8 +99,8 @@ def _report_answer(rt: Route, hits: list[Evidence]) -> Answer:
         snip = _snippet(ev.payload.get("snippet", ""))
         lines.append(f"- ACN {acn} (similarity {ev.score:.2f}): {snip}" if snip else f"- ACN {acn} (similarity {ev.score:.2f})")
     if rt.label:
-        lines.append("Reports were matched by text similarity; the label filter uses the classifier's predicted labels, which are "
-                     "noisy against the analysts' human codes.")
+        lines.append("Reports were matched by text similarity. A report passes the label filter if the analysts' codes or our classifier's "
+                     "predicted labels carry that label; the predicted labels are noisy against the human codes.")
     if rt.region:
         lines.append(REGION_NOTE)
     return Answer(text="\n".join(lines), citations=top, refused=False)
