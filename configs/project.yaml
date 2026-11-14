@@ -180,3 +180,9 @@ assistant:
     predictions_sha256: f61442897e760a3c77c3b55ec9e3281c8105cdeea6a436300dc390295f128d96
     # Series base rates before the test period (16 numbers), made by scripts/make_forecast_base_rates.py.
     base_rates_path: configs/forecast_base_rates.yaml
+    # Evaluation of the assistant (scripts/eval_assistant.py): bootstrap over questions; per-question results are gitignored.
+    questions_dir: configs/assistant_questions
+    n_boot: 1000
+    seed: 42
+    out_dir: data/processed/assistant
+    results_dir: docs/results
