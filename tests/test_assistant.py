@@ -220,3 +220,39 @@ def test_report_answer_accepts_raw_retrieval_hits_and_passes_them_to_enough_evid
     a = compose.answer("Show me reports where fatigue was a factor", **P)
     assert not a.refused and seen["types"] == {"ReportHit"} and [e.acns[0] for e in a.citations] == ["90010", "90011", "90012"]
     assert all(e.kind == "report" and e.payload["label"] == "Fatigue" for e in a.citations)
+
+
+def test_report_with_label_runs_similarity_rule_on_region_only_hits_then_counts_labelled_reports():
+    """D-32: a label filter lowers the best scores (smaller pool), so the similarity rule must see the unlabelled hits (D04)."""
+    strong = report_hits(5)
+    weak = report_hits(5)
+    for e in weak:
+        e.score = 0.25
+    calls = []
+
+    def search(q, k=10, region=None, label=None):
+        calls.append((region, label))
+        return weak if label else strong
+
+    P = fake_providers()
+    P["search"] = search
+    P["enough_evidence"] = lambda h: (all(e.score >= 0.30 for e in h), "similarity below threshold (fixture)")
+    a = compose.answer("Are there reports of ground incursions in the Eastern region?", **P)
+    assert not a.refused and len(a.citations) == 5
+    assert calls == [("Eastern", None), ("Eastern", "Ground Incursion")]
+    assert all(e.score == 0.25 for e in a.citations)            # the cited reports are the label-filtered ones
+
+
+def test_report_with_label_refused_when_too_few_reports_carry_the_label():
+    P = fake_providers()
+    P["search"] = lambda q, k=10, region=None, label=None: report_hits(5) if label is None else report_hits(1)
+    a = compose.answer("Are there reports of ground incursions in the Eastern region?", **P)
+    assert a.refused and a.reason == "no_evidence" and "1 report(s) carry the label Ground Incursion in this region" in a.text
+
+
+def test_report_without_label_is_unchanged_single_search():
+    calls = []
+    P = fake_providers()
+    P["search"] = lambda q, k=10, region=None, label=None: (calls.append(label), report_hits(3))[1]
+    compose.answer("Show me reports about a bird strike", **P)
+    assert len(calls) == 1

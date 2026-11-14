@@ -785,3 +785,13 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - **Dev run (2026-11-14, `scripts/run_dev_questions.py`, real graph):** 11 of 20 dev questions correct end to end (D05 to D08 answered with a cited path, D08 reframed; D14 to D20 refused with the tagged reason), 0 wrong, 9 blocked
   (D01 to D04 and D13 need the search index file, which is not on my machine; D09 to D12 need Riddhi's `forecast_evidence`). Manya's 0861fa6 (`search()` returns `Evidence`, hazard filter) works with `compose.py` unchanged. The router does not use the hazard filter:
   a report question names a taxonomy label, which is already a filter. Re-run the script when the index and the forecast module are in place, then freeze.
+
+## D-32 Phase 5: refusal rule runs on region-only hits; the label is checked by count (2026-11-15, Manya, with Mehak's compose.py)
+- Status: DECIDED for the dev set; thresholds (`min_hits` 3, `min_score` 0.30) are unchanged and not yet frozen (Day 6). Code: `compose.answer()`, report branch; tests in `tests/test_assistant.py`.
+- **Problem:** D04 ("ground incursions in the Eastern region") was wrongly refused end to end. D-29 tuned the threshold on region-filtered hits only, but the answer builder also passes the label filter. Measured on the real index: region only
+  gives top-10 scores 0.368 down to 0.324 (answered); region + label gives 0.330, 0.272, 0.268 ... 0.243 (only 1 of 10 reaches 0.30, refused). The label filter shrinks the pool to reports that carry the label, and their best text match to the question is lower.
+- **Change:** when a question names a label, `enough_evidence` runs on the region-filtered search (the setup D-29 tuned), and the label is then checked on its own: the label + region search must return at least `min_hits` reports, else refuse `no_evidence`
+  ("only N report(s) carry the label X"). The cited reports are still the label-filtered ones. Questions without a label are unchanged (one search, same rule).
+- **Why not lower `min_score`:** 0.25 would have answered D04 but also lets the off-topic probe N2 (stock prices, top score 0.305) through; D-29 chose 0.30 for that reason. Tuning was on the dev question D04 only; no test question was read.
+- **Dev run after the change (`scripts/run_dev_questions.py`, real index, graph rebuilt with `--min-support 20 --min-lift 1.5`, 762 edges):** 19 of 20 correct. The one wrong is D13, a known limit of the similarity rule (D-29), not touched here.
+- **Limit:** the label count only asks that enough reports carry the label (human codes or classifier labels, as in D-29); it does not check the text match between the question and those reports.

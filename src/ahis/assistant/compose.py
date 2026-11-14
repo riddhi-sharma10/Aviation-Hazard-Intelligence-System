@@ -61,6 +61,12 @@ def _providers() -> dict[str, Callable]:
     return out
 
 
+def _min_hits() -> int:
+    """The number of reports the refusal rule asks for (configs/project.yaml, assistant.retrieval.min_hits, D-29)."""
+    from ..config import load_config
+    return int(load_config()["assistant"]["retrieval"]["min_hits"])
+
+
 def _need(fn, name: str):
     if fn is None:
         raise RuntimeError(f"the {name} provider is not available yet (it is built by another team member); pass it to answer() "
@@ -169,9 +175,22 @@ def answer(question: str, *, search: Callable | None = None, enough_evidence: Ca
     if rt.kind == "report":
         search, enough_evidence = search or prov.get("search"), enough_evidence or prov.get("enough_evidence")
         axis, lab = rt.label.split(":", 1) if rt.label else (None, None)
-        raw = _need(search, "retrieval.search")(question, k=k, region=rt.region or None, label=lab)
-        ok, why = _need(enough_evidence, "retrieval.enough_evidence")(raw)
-        return _report_answer(rt, [as_evidence(h, axis, lab) for h in raw]) if ok else refuse("no_evidence", why)
+        search, enough_evidence = _need(search, "retrieval.search"), _need(enough_evidence, "retrieval.enough_evidence")
+        region = rt.region or None
+        # D-32: the similarity rule was tuned on region-filtered hits only (D-29). A label filter shrinks the pool to reports that
+        # carry the label, whose best match to the question text scores lower, so the rule runs on the region-filtered hits and the
+        # label is checked separately, by counting how many reports carry it.
+        hits = search(question, k=k, region=region)
+        ok, why = enough_evidence(hits)
+        if not ok:
+            return refuse("no_evidence", why)
+        if lab:
+            hits = search(question, k=k, region=region, label=lab)
+            need = _min_hits()
+            if len(hits) < need:
+                return refuse("no_evidence", f"only {len(hits)} report(s) carry the label {lab}{' in this region' if region else ''}; "
+                              f"at least {need} are needed")
+        return _report_answer(rt, [as_evidence(h, axis, lab) for h in hits])
     if rt.kind == "link":
         ev = (link or prov["link"])(rt.source, rt.target)
         if ev is None:
