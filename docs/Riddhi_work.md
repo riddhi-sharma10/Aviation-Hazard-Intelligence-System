@@ -4,7 +4,7 @@ Branch: `p3-predictor`. Source plan: `docs/PHASE2_3_PLAN.md` (section P3). Recor
 
 **Goal:** forecast whether an FAA-region x category month is *elevated*, and answer one question honestly: **does Model B (text-classifier shares) beat A+ (raw ASRS counts)?** B vs A alone proves nothing.
 
-> **Phase 5 (Assistant) plan: see the last section of this file, "Phase 5 - Assistant: Riddhi's implementation plan (D-31)".** Everything above that section is the finished Phase 3 predictor work (merged into `main` on 2026-11-03).
+> **Phase 5 (Assistant) plan: see the last section of this file, "Phase 5 - Assistant: Riddhi's implementation plan (D-31)".** Everything above that section is the finished Phase 3 predictor work (merged into `main` on 2026-11-03). The Phase 5 section starts with a status table (A to D done, E in progress).
 
 **Rules that apply to every phase:** no future leakage (D-8), rolling-origin backtests only, no LLM calls (D-15), no numbers from synthetic data, do not change `elevated_flags` (D-4), `python -m pytest -q` passes before every commit, report negative results as plainly as positive ones.
 
@@ -264,6 +264,24 @@ a test with every new function in `src/`; `python -m pytest -q` passes before ev
 **Environment note:** in this shell plain `python` is 3.10 and has no pandas. Use `py` (3.13, has pandas and scikit-learn) or run `pip install -r requirements.txt` first. Baseline on 2026-11-14: `py -m pytest -q` = 146 passed.
 The human ASRS codes in `asrs_clean.csv` are JSON lists stored as text, so read the file with `ahis.asrs.loader.read_clean` (it parses them) and not with plain `pd.read_csv`.
 
+## Status of Phase 5 (2026-11-15)
+
+| Phase | State |
+|---|---|
+| A setup, pinned predictions file, payload shapes | **Done**, pinned by `tests/test_assistant_contract.py`; Manya and Mehak both confirmed the file hash |
+| B question set (20 dev, 30 test) | **Done**, committed, test file frozen by hash (`FROZEN.txt`), freeze checked after the teammates' code landed |
+| C `forecast_evidence` | **Done**, 30 tests, confirmed on Mehak's machine (D09 to D12 answer) |
+| D `verify.py` citation checker | **Done**, 26 tests, run on real dev answers; its agreement with a human reading is measured in Phase F |
+| E `eval_assistant.py` | **Done** (2026-11-15): scoring, intervals, wording checks and the scored-once guard, 22 tests, reviewed for bugs; first dev run 19 of 20 |
+| F hand-check of 30 citations | Not started (needs the frozen dev run) |
+| G final run on the test questions and write-up | Not started (needs both teammates' rules frozen) |
+
+- All of A to D is committed and pushed to `main` (last commit `0bd598d`). Full suite 276 passed. First end-to-end dev run: 18 of 20 correct; after Manya's D-32 fix (`d2a15fa`, D04 was wrongly refused because the refusal threshold was tuned without the label filter): **19 of 20**, the one wrong is D13 (a satellite colliding with a spacecraft), the known limit of similarity-based refusal (D-29). No dev question was changed.
+- **Teammates:** Manya built the index, the refusal rule (0.30 similarity, at least 3 hits, D-29) and the D04 fix (D-32). Mehak built `types.py`, the graph evidence, the router and the answer builder with `ask.py` and a dev runner (D-30); she confirmed my forecast module on her machine. Both said they have not opened or tuned on `test.yaml`.
+- **Waiting on them (message sent 2026-11-15):** (1) Manya and Mehak each to tell me when their thresholds and rules are frozen (day 6); (2) their decision on the label filter, human codes only (Manya recommends it, and so do I) or human codes or classifier labels, to be made before the freeze, with the dev set re-run afterwards; (3) `compose.answer(question)` to keep its signature; (4) D13 to stay a reported failure, with no keyword patch.
+- **Not mine to decide, but it changes my numbers:** if the label filter is restricted to human codes, report-citation precision becomes about 100% by construction, and the write-up must say so; the informative measures are then the Phase F hand-check, the refusal accuracy and the graph citations. With "either", the last quantified reading is 346 of 430 label-filter citations supported by the human codes (precision 0.83, 43 labels, no questions used).
+- **Optional:** ask Parth to read the gold answers of the test questions for mistakes (he is not tuning anything).
+
 ## What you build and who depends on whom
 
 | You deliver | File | Who needs it | When |
@@ -427,21 +445,36 @@ Done when: `check()` works on report, graph_path and forecast evidence with test
 
 Files: `scripts/eval_assistant.py`, `src/ahis/assistant/evaluation.py` (the logic, so it is testable), `tests/test_evaluation.py`.
 
-- [ ] Run a question set through Mehak's `answer(question) -> Answer` and score it. Until `compose.answer()` exists, run a stub answerer (testing only).
-- [ ] Metrics, each with a **bootstrap interval that resamples questions** (citations are nested inside questions, so do not resample citations alone; reuse `ahis.eval.metrics.bootstrap_ci` and write a small cluster version):
+- [x] Run a question set through Mehak's `answer(question) -> Answer` and score it. Until `compose.answer()` exists, run a stub answerer (testing only).
+- [x] Metrics, each with a **bootstrap interval that resamples questions** (citations are nested inside questions, so do not resample citations alone; reuse `ahis.eval.metrics.bootstrap_ci` and write a small cluster version):
   - **citation precision:** supported / (supported + not_supported); `cannot_tell` is reported separately, and the table also gives a lower bound (cannot_tell counted as wrong) and an upper bound (cannot_tell dropped);
   - **refusal accuracy** on unanswerable questions (did it refuse?) and on answerable ones (did it answer?), with the confusion matrix;
   - **wrongly refused** (answerable but refused) and **wrongly answered** (unanswerable but answered), as counts and shares;
   - the same by question type (report / link / forecast / other).
-- [ ] **Automatic wording checks** over every answer, reported as pass/fail counts: no "cause", "causes" or "caused" for a graph path; every forecast answer shows the base rate; no series-ranking words ("strongest", "weakest", "best series"); every non-refused answer has at least one citation;
+- [x] **Automatic wording checks** over every answer, reported as pass/fail counts: no "cause", "causes" or "caused" for a graph path; every forecast answer shows the base rate; no series-ranking words ("strongest", "weakest", "best series"); every non-refused answer has at least one citation;
   a `must_reframe` question's answer uses "associated with" wording.
-- [ ] **Guard for the test set:** `--split dev` is free to run any time. `--split test` requires `--final`, records the git commit hash, the date and the frozen thresholds in `data/processed/assistant/test_run.json`, and refuses to run again while that file exists (delete it only with a written reason in D-31). This enforces "scored once".
-- [ ] Save per-question results (question id, answer text, citations, verdicts, flags) to `data/processed/assistant/eval_<split>.jsonl` (gitignored) and the summary table to `docs/results/phase5_assistant_<split>.md`.
-- [ ] Tests (synthetic, for testing only): a hand-made all-correct set scores 1.0 with zero wrong refusals; a deliberately wrong set (cites unrelated reports, refuses everything, answers everything) scores poorly and the bad cases are counted; the interval contains the point estimate;
+- [x] **Guard for the test set:** `--split dev` is free to run any time. `--split test` requires `--final`, records the git commit hash, the date and the frozen thresholds in `data/processed/assistant/test_run.json`, and refuses to run again while that file exists (delete it only with a written reason in D-31). This enforces "scored once".
+- [x] Save per-question results (question id, answer text, citations, verdicts, flags) to `data/processed/assistant/eval_<split>.jsonl` (gitignored) and the summary table to `docs/results/phase5_assistant_<split>.md`.
+- [x] Tests (synthetic, for testing only): a hand-made all-correct set scores 1.0 with zero wrong refusals; a deliberately wrong set (cites unrelated reports, refuses everything, answers everything) scores poorly and the bad cases are counted; the interval contains the point estimate;
   the test-set guard blocks a second run; the wording checks fire on a planted "causes".
-- [ ] Run on the **dev** questions as soon as Mehak's `answer()` exists and send Manya and Mehak the failure list so they can tune thresholds and rules.
+- [x] Run on the **dev** questions as soon as Mehak's `answer()` exists and send Manya and Mehak the failure list so they can tune thresholds and rules.
 
 Done when: the harness runs end to end on dev questions with the real components, the test guard works, and tests pass.
+
+**Result (2026-11-15), written and tested, not yet committed:** `src/ahis/assistant/evaluation.py`, `scripts/eval_assistant.py`, `tests/test_evaluation.py` (22 tests), `assistant.evaluation:` settings in `configs/project.yaml` (questions folder, `n_boot` 1000, seed 42, output folders). Full suite 298 passed.
+- **What it does:** calls `compose.answer` on each question; classifies the outcome (correct answer, correct refusal, wrongly refused, wrongly answered, error); checks every citation the user is shown with `verify.check_answer`; tests 7 wording rules; writes per-question results to `data/processed/assistant/eval_<split>.jsonl` (gitignored) and a summary to `docs/results/phase5_assistant_<split>.md`.
+- **Metrics, all with 95% bootstrap intervals that resample questions (never citations alone):** decision accuracy, answerable questions answered, unanswerable questions refused, wrongly refused and wrongly answered (counts and question ids), refusals with the tagged reason, citation precision (all, reports, graph edges, forecast rows) with a lower bound that counts "cannot tell" as wrong, the classifier-versus-human cross-tab, and per-type counts. An answerer that raises is an `error` outcome, not a crash.
+- **Wording rules (automatic):** no "cause/causes/caused" in the assistant's own sentences (quoted report snippets are excluded: a pilot's narrative may say "caused"; the first run flagged D01 for exactly that, a false positive I fixed); a forecast answer shows its base rate and the weak-forecast caveat; no series ranking in a forecast answer (the word "rank" inside a refusal is fine); every answer has a citation; no ACN in the text that is absent from the evidence; a "does X cause Y" question is answered as an association; every refusal carries a valid reason code.
+- **The test questions are scored once:** `--split test` needs `--final`, which refuses to run if `data/processed/assistant/test_run.json` already exists, if `test.yaml` no longer matches `FROZEN.txt`, or if the working tree has uncommitted changes, and writes the lock (commit hash, date, assistant settings) before the assistant sees a question. `--final` on dev and the test split without `--final` are rejected. **I have not run the test split; no lock file exists.** Tests: the lock blocks a second run, a changed test file or a dirty tree blocks and writes no lock, and the real `FROZEN.txt` matches the committed file.
+- **Tests with scripted answerers (synthetic, for testing only):** a perfect answerer scores 7 of 7 with citation precision 1.0 and every wording check passing; one that refuses everything has 4 wrong refusals and its refusals mostly carry the wrong tag; one that answers everything with unrelated reports has 3 wrong answers and citation precision 0; a crashing answerer gives errors; intervals contain the point estimate and are reproducible; each planted wording problem is caught. Three deliberate breaks of the scorer (wording check off, wrong answers counted correct, lock ignored) were each caught by a test.
+- **Bugs found in a review of Phase E and fixed (2026-11-15), because the test run cannot be repeated:**
+  1. **The lock was written before anything was loaded.** A missing index, graph or predictions file would have consumed the one test run with every question an error. The final run now loads everything, runs one answerable DEV question of each type as a **preflight**, and only then writes the lock (a failed preflight writes no lock).
+  2. **A bug in the citation checker would have aborted the run half way.** It is now caught per question, recorded as `check_error`, shown in the report as "citation-checker errors (those citations are unscored)", and the decision is still scored.
+  3. **A crash after the lock left it as "started".** Any failure after the lock (including Ctrl-C) now marks it `failed` with the error and keeps it, so nobody can peek at a partial result and run again; only a written reason in D-31 lets it be deleted. The raw results are written before the report so a report-writing failure cannot lose them.
+  4. **A missing or hash-less `FROZEN.txt` raised a KeyError or an OSError** instead of a clear block; both are now `FinalRunBlocked`.
+  5. **The causal-word rule flagged a quoted pilot narrative** (D01 on the first run); quoted report lines are now excluded (fixed earlier the same day).
+  New tests: checker error recorded without aborting, preflight order, no lock on a failed preflight or a dirty tree, a crash and a Ctrl-C both mark the lock failed and keep it, missing or empty `FROZEN.txt`. **Rehearsal of the whole final flow on the real assistant** (preflight, lock, 20 questions, second run blocked) using a throw-away copy of the DEV questions as the "test" file: 19 of 20 decisions, 0 checker errors, lock `started`, second run blocked; the real test questions and the real lock were not touched.
+- **First run on the real DEV questions (19 of 20 decisions correct; dev numbers, rules not frozen, so not results):** answerable questions answered 12 of 12; unanswerable refused 7 of 8; the one wrong is D13; all 7 refusals carry the tagged reason; 0 errors. Citation precision 74% [51%, 96%] (26 supported of 35 decided, 6 cannot tell, 13 questions): reports 14 of 19, graph edges 8 of 12, forecast rows 4 of 4. Report citations: 8 carried by both the human codes and the classifier, 6 by the human codes only, 5 by the classifier only. All wording checks pass. The intervals are wide because there are only 5 report and 4 graph questions.
 
 ## Phase F - Hand-check of 30 citations (Day 6)
 
