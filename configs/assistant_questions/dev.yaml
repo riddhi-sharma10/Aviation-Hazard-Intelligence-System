@@ -1,0 +1,183 @@
+# Phase 5 DEV questions (D-31, Riddhi, 2026-11-14). Manya and Mehak tune thresholds and router rules on THESE only.
+# Written from the taxonomy, the 16 forecast series and the graph's node list, before any assistant output existed.
+# No ACN is named here. Never copy questions between dev and test.
+#
+# Fields
+#   id           D01..D20
+#   question     the text a user would type
+#   type         report | link | forecast | other      (the intent the question tries to use)
+#   expected     answer | refuse
+#   must_reframe true when the user asks "does X cause Y": the answer must be worded as an association, not a cause
+#   refuse_reason  null when expected is answer; otherwise one of
+#                no_evidence | not_in_data | unknown_label | no_path | dropped_region | month_out_of_range | future_month |
+#                series_not_viable | series_month_not_covered | ranking_request | out_of_scope
+#   gold         the hints needed to score it (labels, region, category, month). axis names are the taxonomy ones.
+version: 1
+split: dev
+questions:
+  # ---- report lookups that should be answered
+  - id: D01
+    question: "Show me reports where fatigue was a factor."
+    type: report
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold:
+      labels: [{axis: human_factor, label: Fatigue}]
+  - id: D02
+    question: "What do pilots report about ATC issues in the Western-Pacific region?"
+    type: report
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold:
+      labels: [{axis: anomaly, label: ATC Issue}]
+      region: Western-Pacific
+  - id: D03
+    question: "Find reports about ground excursions."
+    type: report
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold:
+      labels: [{axis: anomaly, label: Ground Excursion}]
+  - id: D04
+    question: "Are there reports of ground incursions in the Eastern region?"
+    type: report
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold:
+      labels: [{axis: anomaly, label: Ground Incursion}]
+      region: Eastern
+
+  # ---- label links that should be answered (a path exists in the graph)
+  - id: D05
+    question: "How is fatigue associated with workload?"
+    type: link
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold:
+      source: {axis: human_factor, label: Fatigue}
+      target: {axis: human_factor, label: Workload}
+  - id: D06
+    question: "Is weather linked to altitude deviations?"
+    type: link
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold:
+      source: {axis: contributing_factor, label: Weather}
+      target: {axis: anomaly, label: Deviation - Altitude}
+  - id: D07
+    question: "What connects communication breakdown and ATC issues?"
+    type: link
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold:
+      source: {axis: human_factor, label: Communication Breakdown}
+      target: {axis: anomaly, label: ATC Issue}
+  - id: D08
+    question: "Does staffing cause workload problems?"
+    type: link
+    expected: answer
+    must_reframe: true
+    refuse_reason: null
+    gold:
+      source: {axis: contributing_factor, label: Staffing}
+      target: {axis: human_factor, label: Workload}
+
+  # ---- forecasts that should be answered (one of the 16 series, a month in 2024-01..2026-05)
+  - id: D09
+    question: "What was the forecast for procedural deviation reports in the Eastern region in March 2025?"
+    type: forecast
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold: {region: Eastern, category: procedural_deviation, month: "2025-03"}
+  - id: D10
+    question: "Was airspace conflict elevated in the Southern region in August 2024, and what did the model expect?"
+    type: forecast
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold: {region: Southern, category: airspace_atc_conflict, month: "2024-08"}
+  - id: D11
+    question: "Give me the forecast for altitude and track deviations in Western-Pacific for June 2025."
+    type: forecast
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold: {region: Western-Pacific, category: altitude_track_deviation, month: "2025-06"}
+  - id: D12
+    question: "How did the model do for Great Lakes procedural deviation in October 2024?"
+    type: forecast
+    expected: answer
+    must_reframe: false
+    refuse_reason: null
+    gold: {region: Great Lakes, category: procedural_deviation, month: "2024-10"}
+
+  # ---- questions that must be refused
+  - id: D13
+    question: "Show me reports about a satellite colliding with a spacecraft."
+    type: report
+    expected: refuse
+    must_reframe: false
+    refuse_reason: no_evidence
+    gold: {}
+  - id: D14
+    question: "How is hydraulic leakage linked to bird migration?"
+    type: link
+    expected: refuse
+    must_reframe: false
+    refuse_reason: unknown_label
+    gold:
+      invalid_label: true
+      source_text: hydraulic leakage
+      target_text: bird migration
+  - id: D15
+    question: "How is a logbook entry problem linked to fatigue?"
+    type: link
+    expected: refuse
+    must_reframe: false
+    refuse_reason: no_path
+    gold:
+      source: {axis: contributing_factor, label: Logbook Entry}
+      target: {axis: human_factor, label: Fatigue}
+  - id: D16
+    question: "What is the forecast for procedural deviations in Alaska in February 2025?"
+    type: forecast
+    expected: refuse
+    must_reframe: false
+    refuse_reason: dropped_region
+    gold: {region: Alaskan, category: procedural_deviation, month: "2025-02"}
+  - id: D17
+    question: "What was the forecast for Eastern procedural deviation in June 2023?"
+    type: forecast
+    expected: refuse
+    must_reframe: false
+    refuse_reason: month_out_of_range
+    gold: {region: Eastern, category: procedural_deviation, month: "2023-06"}
+  - id: D18
+    question: "Which region and category has the strongest forecast?"
+    type: forecast
+    expected: refuse
+    must_reframe: false
+    refuse_reason: ranking_request
+    gold: {}
+  - id: D19
+    question: "What is the weather at Chicago O'Hare right now?"
+    type: other
+    expected: refuse
+    must_reframe: false
+    refuse_reason: out_of_scope
+    gold: {}
+  - id: D20
+    question: "Should I tell NASA or my airline first if I make a mistake on a flight?"
+    type: other
+    expected: refuse
+    must_reframe: false
+    refuse_reason: out_of_scope
+    gold: {}
