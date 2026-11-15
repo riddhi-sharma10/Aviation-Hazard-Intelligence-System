@@ -5,6 +5,7 @@ Full idea: @docs/PROJECT.md. Roadmap: @docs/ROADMAP.md. Open decisions: @docs/de
 
 ## What we are building (short)
 Three layers on NASA ASRS (Aviation Safety Reporting System) incident reports:
+(This is the original plan. After D-15 the reader is a free TF-IDF classifier and Model B uses text-classifier shares, not an LLM signal; the LLM was tested once on 200 dev reports. What was built and what was not is in `docs/REPORT.md` and `docs/FUTURE_WORK.md`.)
 1. **Reader** - an LLM extracts causal factors from ASRS narratives, a verification pass scores each one,
    and the verified factors form a knowledge graph searched with A*.
 2. **Predictor** - forecast whether an airport-month has *elevated* hazard reports for a hazard category.

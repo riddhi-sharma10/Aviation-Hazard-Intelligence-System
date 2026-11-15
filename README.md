@@ -25,34 +25,29 @@ there with a reason, not just a value.
 | 5 - Assistant | Retrieval, templated answers, graph and forecast evidence, citation check | **Done**: 27 of 30 test decisions correct (D-29 to D-34) |
 | 6 - Stretch | CSP investigation planner | **Done**: a method demonstration with illustrative limits, no ground truth (D-35) |
 | 7 - Integration | End-to-end demo + write-up | **Done** (`docs/REPORT.md`, `docs/DEMO.md`, `scripts/demo.py`); open: submission date and hand-in format, a second reader, a second machine (D-36) |
-| 8 - Final polish | Demo rehearsal, source-check every number | Not started (`docs/phase8.md`) |
+| 8 - Final polish | Number audit, future work, Q&A prep, rehearsal, final check | **Done** except what needs the team: second-reader checks, mock Q&A, timed rehearsals, the submission (D-37) |
 
 Start here: `docs/REPORT.md` (the write-up), `docs/DEMO.md` (the demo), `docs/NUMBERS.md` (where each number comes from), `docs/KNOWN_LIMITATIONS.md`.
 
 Full phase detail: `docs/ROADMAP.md`. Checklists with what's actually ticked:
 `docs/PHASE0_CHECKLIST.md`, `docs/PHASE1_CHECKLIST.md`. Results: `docs/results/phase1_f1_table.md`, `phase3_forecast.md`, `phase4_summary.md`, `phase5_assistant.md`, `phase6_planner.md`.
 
-**What Phase 0 delivered, concretely:**
+**What Phase 0 delivered, concretely (as of 2026-10-20; the later phases are in the table above):**
 - 51,322 clean ASRS reports loaded (2017-2026), taxonomy v1 **frozen** against real value counts
 - NOAA weather and BTS flight-traffic data pulled and aggregated to FAA-region-month, **full
   2018-01..2026-05 range covered, no gaps**
 - Sparsity go/no-go verdict: **GO**, at FAA-region x top-5-hazard-category granularity (not
   per-airport - the real data doesn't support that granularity; see D-2e in `docs/decisions.md`)
 - Extraction record schema v1.0 **frozen**
-- LLM picked and priced (Claude Haiku 5.5, see D-5) with a free-tier alternative (Gemini) wired up
-  for the 200-report pilot run, since this is a college project with no budget to spend
-- 37/37 tests passing
+- An LLM was priced for the pilot (D-5); the pilot was run once on 200 dev reports and then stopped for good (D-15, no money or API credits)
 
-**Still open, not blocking Phase 1 planning:**
-- Team needs to assign the 4 roles in `claude/aviation-ai-team-division.md` (NLP & Extraction;
-  Knowledge & Classical AI; Prediction & Evaluation; Agent/Interface & Integration) to actual names
-- Full per-airport crosswalk (region-level is already proven and is what Phase 0's GO verdict uses)
+**Still open (see `docs/FUTURE_WORK.md`):** the full per-airport crosswalk (region level is proven and is what the GO verdict uses), the fair DistilBERT re-run, the human ceiling estimate, and the Phase 7 items in D-36.
 
 ## Setup
 ```
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scriptsctivate
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt                          # about 6 minutes, torch is large
-python -m pytest -q                                      # 612 tests: about 1 minute with no data (12 data-dependent tests skip), about 3 minutes with the data
+python -m pytest -q                                      # more than 600 tests: about 1 minute with no data (the data-dependent ones skip), about 3 minutes with the data
 ```
 Tested on a fresh clone with a clean environment on Windows, Python 3.13 (D-36). Data files are not in git: see `docs/data_download_guide.md`.
 
@@ -136,7 +131,7 @@ src/ahis/            the actual package - asrs loading/taxonomy, data/airports, 
 scripts/             one script per pipeline step - loaders, sparsity report, cost estimate,
                      eval-set locking, baselines, LLM extraction, F1 scoring, record validator,
                      synthetic-data generator
-tests/               unit and audit tests (612; synthetic fixtures, plus checks of the write-ups against their result files)
+tests/               unit and audit tests (more than 600; synthetic fixtures, plus checks of the write-ups against their result files)
 data/                raw/ (gitignored downloads), interim/ (cleaned tables), processed/ (reports,
                      aggregated features) - all regenerable from the scripts above
 docs/                PROJECT.md (the idea), ROADMAP.md (the plan), decisions.md (why everything

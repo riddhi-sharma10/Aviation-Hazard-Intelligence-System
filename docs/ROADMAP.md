@@ -51,7 +51,7 @@ Assumes part-time work alongside other coursework.
 - **Status (2026-11-15): done by P1 (Manya, retrieval), P2 (Mehak, graph evidence, router, answers) and P3 (Riddhi, forecast evidence, citation checker, evaluation).** On the 30 test questions, scored once after every rule was frozen: 27 correct decisions (90%), 1 wrongly refused, 2 wrongly answered; every citation is checked against the analysts' codes (report citations are 100% supported by construction, graph edges 72%). See `docs/results/phase5_assistant.md`.
 - Retrieval over the labelled reports with **free local embeddings** (e.g. a small sentence-transformers model on the laptop).
 - Answers built from retrieved reports, labels and A* paths, with ACN and graph-path citations; refuses when evidence is missing.
-- Language generation: templated answers by default; a small free local model via Ollama (already installed) is
+- Language generation: templated answers by default; a small free local model via Ollama is
   optional. No paid or subscription calls.
 - Evaluate citations: does each cited report actually support the claim?
 
