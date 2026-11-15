@@ -12,23 +12,22 @@ Start with `CLAUDE.md` (rules and repo layout), `docs/PROJECT.md` (the full idea
 non-obvious choice (why this model, why this threshold, why this date range) is written down
 there with a reason, not just a value.
 
-## Status: Phase 0 complete (2026-10-20), Phase 1 in progress
+## Status (2026-11-15): Phases 0 to 5 done
 
 | Phase | What it covers | Status |
 |---|---|---|
-| **0 - Foundations & go/no-go** | Data downloads, loader, taxonomy freeze, sparsity verdict, LLM pick | **Done** |
-| 1 - Reader | Full-scale extraction, verification, baselines, F1 vs gold labels | **In progress** - baselines + LLM experiment done; Transformer next |
-| 2 - Knowledge graph & Transformer | Graph + A*/Dijkstra/BFS, small fine-tuned Transformer | Not started |
-| 3 - Predictor | Model A / A+ / B, rolling-origin backtest, B vs A+ | Not started |
-| 4 - Supporting modules | Autoencoder feature, robustness audit | Not started |
-| 5 - Assistant | RAG with citations | Not started |
-| 6 - Stretch | CSP investigation planner | Not started |
+| **0 - Foundations & go/no-go** | Data downloads, loader, taxonomy freeze, sparsity verdict | **Done** |
+| 1 - Reader | Baselines, LLM experiment, F1 vs gold labels; best free reader is TF-IDF (D-16) | **Done** (fair DistilBERT re-run still pending, D-27) |
+| 2 - Knowledge graph | Label co-occurrence graph, hand-written BFS / Dijkstra / A* | **Done** (D-18, D-28) |
+| 3 - Predictor | Model A / A+ / A++ / B, rolling-origin backtest, B vs A+ | **Done**: B does not beat A+ (negative result, D-25) |
+| 4 - Supporting modules | Autoencoder feature, robustness audit | **Done**: no detectable gain (D-26) |
+| 5 - Assistant | Retrieval, templated answers, graph and forecast evidence, citation check | **Done**: 27 of 30 test decisions correct (D-29 to D-34) |
+| 6 - Stretch | CSP investigation planner | Not started (optional, cut first) |
 | 7 - Integration | End-to-end demo + write-up | Not started |
 | 8 - Final polish | Demo rehearsal, source-check every number | Not started |
 
 Full phase detail: `docs/ROADMAP.md`. Checklists with what's actually ticked:
-`docs/PHASE0_CHECKLIST.md`, `docs/PHASE1_CHECKLIST.md`. Phase 1 results so far:
-`docs/results/phase1_f1_table.md`.
+`docs/PHASE0_CHECKLIST.md`, `docs/PHASE1_CHECKLIST.md`. Results: `docs/results/phase1_f1_table.md`, `phase3_forecast.md`, `phase4_summary.md`, `phase5_assistant.md`.
 
 **What Phase 0 delivered, concretely:**
 - 51,322 clean ASRS reports loaded (2017-2026), taxonomy v1 **frozen** against real value counts
