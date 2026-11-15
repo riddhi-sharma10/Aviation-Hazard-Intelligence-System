@@ -566,6 +566,12 @@ Plan: `docs/phase6.md`. Decision: **D-35 (2026-11-15): DONE**. I did every part 
 | 6C candidates and score | Done (`src/ahis/planner/candidates.py`, `scoring.py`) |
 | 6D solvers and `check` | Done (`solver.py`, `model.py`; exact searches checked against exhaustive search) |
 | 6E comparison, sensitivity | Done (`scripts/evaluate_planner.py`, `phase6_planner_eval.md`) |
-| 6F command line, write-up, close D-35 | Done; **commit and push still to do** |
+| 6F command line, write-up, close D-35 | Done and pushed |
 
 Note: the decision IDs reserved in the Phase 6, 7 and 8 plans clashed with Manya's Phase 5 decisions (D-32 to D-34), so they were renumbered: Phase 6 uses D-35, Phase 7 D-36, Phase 8 D-37.
+
+---
+
+# Phase 7 - Integration and pre-submission: Riddhi did every part
+
+Plan: `docs/phase7.md`. Decision: **D-36 (2026-11-15)**. Done: the demo (`scripts/demo.py`, `docs/DEMO.md`, `docs/demo/transcript.txt`), the report (`docs/REPORT.md`), the number sources and their test (`docs/NUMBERS.md`, `tests/test_phase7_numbers.py`), the fresh-clone test on one machine, the decisions-log audit and the shared-docs pass. **Still open and not mine to settle:** the submission date and hand-in format (Parth or the instructor), a second person's review of the report, the demo on a second machine, The release is tagged `v1.0`. Committed and pushed.
