@@ -37,3 +37,16 @@ Needs the airport-to-station crosswalk (D-9).
 - Run the sparsity report on the real clean table: `python scripts/sparsity_report.py --clean data/interim/asrs_clean.csv`.
 - A NO-GO verdict is a useful result. It tells us to reduce scope now (fewer categories, pooled airports) instead of in December.
 - Do not commit raw data. Do not paste API keys into any file that is tracked.
+
+## Rebuilding the demo artifacts (Phase 7)
+
+The demo and the assistant read files that are not in git. Each is rebuilt by a command, or copied from the shared Drive folder. `python scripts/demo.py` lists any that are missing, with the command.
+
+| File | Command | Time |
+|---|---|---|
+| `data/interim/asrs_clean.csv` | the loader in section 1 | minutes |
+| `data/processed/labels/labels_long.csv`, `region_month_shares.csv` | `python scripts/label_corpus.py` | about a minute |
+| `data/processed/graph/ahis_graph.json` | `python scripts/build_graph.py` | seconds |
+| `data/processed/assistant/meta.csv`, `embeddings.npy`, `index_info.json` | `python scripts/build_index.py` | several minutes on CPU |
+| `data/processed/forecast/predictions.csv` | unzip `predictions_phase3_pinned.zip`; do not regenerate (D-26, D-31) | seconds |
+| MiniLM weights | the first run needs the internet once; the demo then runs offline | about 90 MB |

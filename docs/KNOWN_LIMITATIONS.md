@@ -1,4 +1,4 @@
-# Known limitations (Phases 0-6): state these in the final report
+# Known limitations (Phases 0-7): state these in the final report
 
 Written 2026-11-04 after the audit. Each item says what it affects and what we did about it.
 
@@ -25,7 +25,7 @@ Written 2026-11-04 after the audit. Each item says what it affects and what we d
    until it is scored, do not claim a Transformer cannot beat TF-IDF.
 8. **Robustness audit is small and rule-based** (200 dev reports, TF-IDF reader only), see `results/phase4_summary.md`.
 9. **Graph edges show association, not causation** (CLAUDE.md). Paths come from co-occurrence of classifier labels.
-10. **The knowledge graph is dense even after the lift filter** (765 of 2,352 possible edges, paths about 2 hops, D-28). With 49 labels
+10. **The knowledge graph is dense even after the lift filter** (765 of 2,352 possible edges in the Phase 2 comparison and 762 in the graph file the assistant uses, paths about 2 hops, D-28). With 49 labels
     that co-occur on real reports this is a property of the data. A* is correct and expands about 4x fewer nodes than Dijkstra, but the graph
     is a modest demonstration; its value is the supporting ACNs on each edge.
 11. **Only 19.4% of reports have a resolved airport**, so every region question (forecast series, assistant region filters) rests on that subset; the latest months are incomplete because reports are filed late (D-8).
@@ -35,3 +35,5 @@ Written 2026-11-04 after the audit. Each item says what it affects and what we d
 15. **Similarity search cannot reject a plausible-sounding topic that is absent from the data** (dev D13, test T19), cannot read negation, and the embedding model reads only the first 256 tokens of a narrative (D-29).
 16. **The investigation planner (Phase 6) has no ground truth and illustrative limits.** K, m, n, s, the window and the weights are made up, the score is a rule and not a measure of risk, and nothing validates a plan against real investigations. Its hindsight check gave no support for the order as a risk ranking (28 of 145 chosen series-months elevated next month against 117 of 436 for all candidates). Report it as a method demonstration.
 17. **The planner's candidates are 7 to 9 months old** (filing lag, D-8), rest on 3 to 11 reports each (noisy excess over a small baseline), overlap between consecutive planning months (the 29 evaluation plans are not independent), and use the classifier's labels for the theme term. The problems are small (at most 36 eligible items), so the solver comparison is a demonstration and not a scaling result.
+18. **The report and the demo have been checked by their author only.** The numbers are checked by a test against their source files, and the demo was run on one fresh clone on one Windows machine, but no second person has read the report or run the demo on another machine (D-36). The submission date and hand-in format are not recorded.
+19. **The demo shows one known failure on purpose** (a question about a satellite and a spacecraft is answered with drone reports, D-29). It also needs the shared data files, the retrieval index and the cached embedding weights; none is in git.

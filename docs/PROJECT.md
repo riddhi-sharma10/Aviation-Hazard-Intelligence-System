@@ -10,6 +10,8 @@ and drop it here, it can replace this file.
 > assistant all use free trained or local models. Where this brief says "LLM", read "best free reader"
 > for everything after Phase 1. Current plan: `docs/ROADMAP.md` (v3).
 
+> **What was built (2026-11-15, D-36):** Layer 1 (reader: TF-IDF, with the LLM tested once on 200 dev reports; graph with BFS, Dijkstra and A*), Layer 2 (A, A+, A++ and B, a negative result), Layer 3 (a rule-based assistant that cites ACNs and graph paths, no LLM), the autoencoder feature, the robustness audit and the CSP planner (a method demonstration). **Not built or not finished:** the LLM at scale, the verification pass as a bulk step, the fair DistilBERT re-run, the human ceiling estimate. Read the sections below as the original plan; results are in `docs/REPORT.md`.
+
 ## Problem
 Aviation safety reports (NASA ASRS) contain rich causal detail in free text, but current forecasting work uses only structured
 data (weather, traffic, schedules). Question: **does the information an LLM extracts from report text help predict
