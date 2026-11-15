@@ -11,3 +11,5 @@ transformers>=4.40
 networkx>=3.2            # Phase 2: knowledge graph + search (src/ahis/graph)
 sentence-transformers>=3.0  # Phase 5: free local embeddings for retrieval (src/ahis/assistant)
 matplotlib>=3.7           # Phase 2: figures (scripts/trend_report.py)
+streamlit>=1.46            # dashboard (app/, src/ahis/dashboard); 1.46 added st.context.theme
+plotly>=5.18               # dashboard charts

@@ -60,6 +60,17 @@ python scripts/plan_investigations.py --month 2026-05
 The demo needs the cleaned data, the labels, the graph, the retrieval index, the pinned predictions and the cached embedding weights; if one is missing it
 says which one and how to build it. Script and fallback: `docs/DEMO.md`, saved run: `docs/demo/transcript.txt`.
 
+## Dashboard (local, offline, no cost)
+
+```
+streamlit run app/Home.py
+```
+
+Eight pages: Home, Reports and Reader, Trends, Knowledge Graph, Forecast, Assistant, Evaluation and Robustness, Planner. It reads the same
+files as the demo (see `docs/DEMO.md`, "Before you start") plus the saved tables in `docs/results/`, so a number on a page comes from a file and
+is never typed in. A missing file gives a message naming the command that builds it. The Assistant page takes about two minutes to load the first
+time (the retrieval index and the analysts' codes); the other pages load in seconds. Pages, rules and colour theme: `docs/DASHBOARD.md`.
+
 ## Try the pipeline on fake data (tests the code only)
 ```
 python scripts/make_synthetic_asrs.py

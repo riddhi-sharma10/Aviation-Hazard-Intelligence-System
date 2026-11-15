@@ -37,6 +37,7 @@ Phase 8 (final polish) is DONE as of 2026-11-15 except what needs the team: numb
 ## Layout
 - `src/ahis/` - library code (`asrs/` loader + taxonomy, `data/` airports, `forecasting/` target + sparsity,
   `eval/` metrics + splits, `reader/` Phase 1 extraction + baselines + scoring, `graph/` Phase 2 knowledge graph + search, `assistant/` Phase 5 retrieval, router, answers, forecast evidence, citation checker, evaluation, `planner/` Phase 6 candidates, score, solvers, `demo/` Phase 7 demo flow, `costs.py`, `schema.py`)
+- `app/` - Streamlit dashboard (`streamlit run app/Home.py`); `src/ahis/dashboard/` holds its tested logic, theme and charts (D-40, `docs/DASHBOARD.md`)
 - `configs/project.yaml` - every tunable. Proposed values are tagged with decision IDs (D-x).
 - `configs/taxonomy_v1.yaml` - FROZEN label sets (D-7b). `configs/eval_sets/` - locked Phase 1 ACN lists (D-10).
 - `schemas/` - extraction record JSON Schema (v1.0, FROZEN)

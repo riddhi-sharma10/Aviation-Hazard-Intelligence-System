@@ -906,3 +906,12 @@ Statuses were audited on 2026-11-15 (D-36): every entry is now DECIDED, DONE, FI
   from this data. It is still "no detectable gain", not proof of no signal (weather is one station per region, series are few and noisy).
 - Caution: the HGB rows are machine-dependent (D-26); the main-variant HGB numbers here differ slightly from `phase3_backtest.md`.
 
+## D-40 The dashboard: Streamlit pages over the existing artifacts (2026-11-15)
+- Status: DONE. Plan, rules and colour theme: `docs/DASHBOARD.md`. Run: `streamlit run app/Home.py`. Code: `app/` (thin pages), `src/ahis/dashboard/` (tested logic, theme, charts). Tests: `tests/test_dashboard_lib.py`, `tests/test_dashboard_pages.py`.
+- Decision: a local, offline Streamlit + Plotly app with 8 pages (Home, Reports and Reader, Trends, Knowledge Graph, Forecast, Assistant, Evaluation and Robustness, Planner). No docs page: the report, roadmap and decisions stay in the repository. No LLM, no network, no cost (D-15).
+- Numbers are read from the saved result files (`docs/results/*.md`, parsed by `ahis.dashboard.mdtables`) or computed from the real artifacts. A figure is not typed into a page, so the dashboard cannot drift from the write-ups. The forecast page reads the pinned predictions file (D-26, D-31) and shows whether its sha256 matches.
+- Rules enforced in the pages: every forecast next to its base rate; Alaskan and Other shown as "no forecast" with the reason (D-19); no ranking of series (menus are alphabetical, no per-series score or interval); graph paths worded as association with a standing banner; the B vs A+ negative result on the Home page; real data only (ACNs starting with 9 are never offered).
+- Colour: dark navy by default, amber reserved for caveats and never used for a model, the four models keep one colour and one line style everywhere (B is magenta because it is the model under test), green and red only for check results. Contrast of text, caution, primary and muted colours on the background is tested (WCAG 4.5 or more).
+- Cost of loading: the Assistant and Reader pages load the analysts' codes for 51,319 reports (about a minute, cached for the session) and the Assistant also loads the retrieval index and the cached MiniLM weights (the weights must be downloaded once beforehand, `docs/DEMO.md`). The heavy page tests run only with `AHIS_HEAVY_TESTS=1`.
+- Not done: no deployment (the data is not in git, so a public site is not possible without sharing it); no screenshots saved; no second-person review of the page wording.
+
