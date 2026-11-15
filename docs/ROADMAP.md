@@ -59,7 +59,8 @@ Assumes part-time work alongside other coursework.
 - CSP investigation planner, only if Phases 1-5 are solid. Plain code, no cost.
 - **Status (2026-11-15): done by Riddhi.** A hand-written constraint-optimisation planner over the 16 report series (limits and score illustrative, no ground truth). The exact searches agree in all 29 test months, greedy is optimal at the default limits and not when region or category limits bind, and the hindsight check gives no support for the order as a risk ranking. A method demonstration, not a validated tool. See `docs/results/phase6_planner.md`.
 
-## Phase 7 - Integration and pre-submission (Weeks 11-12)
+## Phase 7 - Integration and pre-submission (Weeks 11-12) - DONE except three open items (D-36)
+- **Status (2026-11-15):** demo (`scripts/demo.py`, `docs/DEMO.md`, saved run), report (`docs/REPORT.md`) and number sources (`docs/NUMBERS.md`) done; tested on a fresh clone on one machine. **Open:** the submission date and hand-in format, a second person's review, a second machine.
 - One end-to-end demo flow, methodology and results write-up, honest failure cases, code and docs pushed.
 - The write-up states the zero-expense rule and why the LLM was evaluated but not used for bulk labelling
   (TF-IDF beat it on ASRS's own codes; D-14).

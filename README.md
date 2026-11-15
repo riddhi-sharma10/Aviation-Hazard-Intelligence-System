@@ -2,17 +2,18 @@
 
 End-term AI project (BMU B.Tech CSE), team of four: Parth, Manya, Mehak, Riddhi.
 
-An LLM reads NASA ASRS incident narratives and extracts causal factors, a verified knowledge
-graph explains causal chains with A* search, and a forecaster tests whether that LLM-extracted
-signal helps predict elevated hazard reporting beyond what raw report counts + weather + traffic
-already tell us. A grounded RAG assistant answers questions with citations.
+A free trained reader labels NASA ASRS incident narratives with causal factors (an LLM was tested once on 200 reports and a
+TF-IDF classifier beat it, D-14, D-15), a knowledge graph of label co-occurrence is searched with A*, and a forecaster tests
+whether the text signal helps predict elevated hazard reporting beyond what raw report counts, weather and traffic already tell us.
+**It did not (a negative result, D-25).** A rule-based assistant answers questions with citations to report IDs and graph paths.
+No money and no LLM calls were used after the one experiment (D-15). Full write-up: `docs/REPORT.md`.
 
 Start with `CLAUDE.md` (rules and repo layout), `docs/PROJECT.md` (the full idea), and
 `docs/ROADMAP.md` (the 8-phase plan). `docs/decisions.md` is the running decision log - every
 non-obvious choice (why this model, why this threshold, why this date range) is written down
 there with a reason, not just a value.
 
-## Status (2026-11-15): Phases 0 to 6 done
+## Status (2026-11-15): Phases 0 to 7 done, three Phase 7 items open (D-36)
 
 | Phase | What it covers | Status |
 |---|---|---|
@@ -23,8 +24,10 @@ there with a reason, not just a value.
 | 4 - Supporting modules | Autoencoder feature, robustness audit | **Done**: no detectable gain (D-26) |
 | 5 - Assistant | Retrieval, templated answers, graph and forecast evidence, citation check | **Done**: 27 of 30 test decisions correct (D-29 to D-34) |
 | 6 - Stretch | CSP investigation planner | **Done**: a method demonstration with illustrative limits, no ground truth (D-35) |
-| 7 - Integration | End-to-end demo + write-up | Not started |
-| 8 - Final polish | Demo rehearsal, source-check every number | Not started |
+| 7 - Integration | End-to-end demo + write-up | **Done** (`docs/REPORT.md`, `docs/DEMO.md`, `scripts/demo.py`); open: submission date and hand-in format, a second reader, a second machine (D-36) |
+| 8 - Final polish | Demo rehearsal, source-check every number | Not started (`docs/phase8.md`) |
+
+Start here: `docs/REPORT.md` (the write-up), `docs/DEMO.md` (the demo), `docs/NUMBERS.md` (where each number comes from), `docs/KNOWN_LIMITATIONS.md`.
 
 Full phase detail: `docs/ROADMAP.md`. Checklists with what's actually ticked:
 `docs/PHASE0_CHECKLIST.md`, `docs/PHASE1_CHECKLIST.md`. Results: `docs/results/phase1_f1_table.md`, `phase3_forecast.md`, `phase4_summary.md`, `phase5_assistant.md`, `phase6_planner.md`.
@@ -47,10 +50,20 @@ Full phase detail: `docs/ROADMAP.md`. Checklists with what's actually ticked:
 
 ## Setup
 ```
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python -m pytest -q
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scriptsctivate
+pip install -r requirements.txt                          # about 6 minutes, torch is large
+python -m pytest -q                                      # 612 tests: about 1 minute with no data (12 data-dependent tests skip), about 3 minutes with the data
 ```
+Tested on a fresh clone with a clean environment on Windows, Python 3.13 (D-36). Data files are not in git: see `docs/data_download_guide.md`.
+
+## Run the demo (about 70 seconds with `--auto`, offline, no cost)
+```
+python scripts/demo.py --auto            # or without --auto to pause between steps
+python scripts/ask.py "How is fatigue associated with workload?"
+python scripts/plan_investigations.py --month 2026-05
+```
+The demo needs the cleaned data, the labels, the graph, the retrieval index, the pinned predictions and the cached embedding weights; if one is missing it
+says which one and how to build it. Script and fallback: `docs/DEMO.md`, saved run: `docs/demo/transcript.txt`.
 
 ## Try the pipeline on fake data (tests the code only)
 ```
@@ -111,18 +124,19 @@ python scripts/run_extraction.py --set dev --variant zero_shot --provider gemini
 python scripts/score_reader.py --set eval --compare <systemA> <systemB>
 ```
 
-## Repo layout
+## Repo layout (summary; the full module list is in `CLAUDE.md`)
 ```
 configs/            project.yaml (all tunable settings, nothing hardcoded) + taxonomy_v1.yaml (frozen)
                      + eval_sets/ (locked Phase 1 dev/eval ACN lists)
 schemas/             extraction_record.schema.json (frozen v1.0) + a worked example
 src/ahis/            the actual package - asrs loading/taxonomy, data/airports, eval metrics,
                      forecasting (target + sparsity), schema validation, cost estimator,
-                     reader/ (Phase 1: locked splits, baselines, LLM extractor, scoring)
+                     reader/ (Phase 1: locked splits, baselines, LLM extractor, scoring), graph/, forecasting/,
+                     assistant/ (Phase 5), planner/ (Phase 6), demo/ (Phase 7)
 scripts/             one script per pipeline step - loaders, sparsity report, cost estimate,
                      eval-set locking, baselines, LLM extraction, F1 scoring, record validator,
                      synthetic-data generator
-tests/               unit tests (62, all on fake/synthetic data - fast, run them often)
+tests/               unit and audit tests (612; synthetic fixtures, plus checks of the write-ups against their result files)
 data/                raw/ (gitignored downloads), interim/ (cleaned tables), processed/ (reports,
                      aggregated features) - all regenerable from the scripts above
 docs/                PROJECT.md (the idea), ROADMAP.md (the plan), decisions.md (why everything
