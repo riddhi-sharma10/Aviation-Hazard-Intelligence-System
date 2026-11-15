@@ -12,7 +12,7 @@ Start with `CLAUDE.md` (rules and repo layout), `docs/PROJECT.md` (the full idea
 non-obvious choice (why this model, why this threshold, why this date range) is written down
 there with a reason, not just a value.
 
-## Status (2026-11-15): Phases 0 to 5 done
+## Status (2026-11-15): Phases 0 to 6 done
 
 | Phase | What it covers | Status |
 |---|---|---|
@@ -22,12 +22,12 @@ there with a reason, not just a value.
 | 3 - Predictor | Model A / A+ / A++ / B, rolling-origin backtest, B vs A+ | **Done**: B does not beat A+ (negative result, D-25) |
 | 4 - Supporting modules | Autoencoder feature, robustness audit | **Done**: no detectable gain (D-26) |
 | 5 - Assistant | Retrieval, templated answers, graph and forecast evidence, citation check | **Done**: 27 of 30 test decisions correct (D-29 to D-34) |
-| 6 - Stretch | CSP investigation planner | Not started (optional, cut first) |
+| 6 - Stretch | CSP investigation planner | **Done**: a method demonstration with illustrative limits, no ground truth (D-35) |
 | 7 - Integration | End-to-end demo + write-up | Not started |
 | 8 - Final polish | Demo rehearsal, source-check every number | Not started |
 
 Full phase detail: `docs/ROADMAP.md`. Checklists with what's actually ticked:
-`docs/PHASE0_CHECKLIST.md`, `docs/PHASE1_CHECKLIST.md`. Results: `docs/results/phase1_f1_table.md`, `phase3_forecast.md`, `phase4_summary.md`, `phase5_assistant.md`.
+`docs/PHASE0_CHECKLIST.md`, `docs/PHASE1_CHECKLIST.md`. Results: `docs/results/phase1_f1_table.md`, `phase3_forecast.md`, `phase4_summary.md`, `phase5_assistant.md`, `phase6_planner.md`.
 
 **What Phase 0 delivered, concretely:**
 - 51,322 clean ASRS reports loaded (2017-2026), taxonomy v1 **frozen** against real value counts

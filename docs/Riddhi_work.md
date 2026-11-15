@@ -191,7 +191,7 @@ The k_sd 1.5 run has only 62 test positives, below the project minimum, so it is
 - [x] State the weather limitation: each region's weather is **one airport's weather standing in for the whole region** (one station per region). Also state that Alaskan and Other were dropped (D-19) and that 16 series is only just above the project minimum of 15.
 - [x] Mention limits plainly: few positives, 109 pooled test positives after D-19, region pooling, filing-volume drop from 2020, label noise (text classifier micro F1 about 0.69 on contributing factors, 0.50 on human factors).
 - [x] Tick the Phase 3 items in the roadmap / checklist (`ROADMAP.md` has no checkboxes, so a status line was added under its Phase 3 heading, and `CLAUDE.md` got a Phase 3 line) and run `python -m pytest -q` (135 passed). No CSV of ours is in git.
-- [ ] **Open the pull request `p3-predictor` into `main`** (Riddhi does this; a description is drafted in the chat). Not done yet.
+- [x] ~~Open the pull request `p3-predictor` into `main`~~ Not needed: the branch was merged into `main` directly on 2026-11-03 (merge commit `9e66bb5`) and deleted.
 - [x] Hand Parth/Mehak what the later phases (assistant, demo) need: where the predictions file is, and a per-series table. The table is given with the warning that it is not a reliable ranking.
 
 **Result (2026-11-03):** `docs/results/phase3_forecast.md` (final write-up, with every limit above) and D-25 in `docs/decisions.md`. The write-up lists the predictions files and has a
@@ -484,7 +484,7 @@ Done when: the harness runs end to end on dev questions with the real components
 - [x] Report agreement with an interval (n is small, so say it is wide), the confusion between your verdicts and `verify.py`'s, and Cohen's kappa. List every disagreement and say which side was wrong.
   This tells the reader how far `verify.py` can be trusted and how much of a low graph-citation score is classifier noise.
 - [x] Fix `verify.py` only for real bugs found here (then re-run dev), not to raise the score.
-- [ ] Finish **D-31**: the model and base-rate choice for forecasts, the question-set design and split, the verification rule, the scoring metrics, the test-once guard, and the hash of the predictions file.
+- [x] Finish **D-31**: the model and base-rate choice for forecasts, the question-set design and split, the verification rule, the scoring metrics, the test-once guard, and the hash of the predictions file.
 
 Done when: the hand-check table and D-31 are pushed, and Manya and Mehak have frozen their thresholds and rules (their day 6).
 
@@ -520,6 +520,8 @@ Done when: the hand-check table and D-31 are pushed, and Manya and Mehak have fr
 
 Done when: the question set is committed, `eval_assistant.py` produces the test results table on real data, the write-up is in `docs/results/`, the roadmap, `CLAUDE.md` and README are updated, and tests pass.
 
+**Gap review of my part (2026-11-15, after the final run).** None of the 5 test failures is in a component I own: T12, T20, T23 and T24 are the router (Mehak, D-30) and T19 is similarity retrieval (Manya, D-29); my forecast evidence, citation checker and evaluation behaved as designed (6 of 6 forecast rows match the pinned file, 0 checker errors, 0 errors). **They are not patched here**: the rules were frozen, the test questions are now spent (a patch scored on them would be tuning on the test), and the components belong to the teammates. What I fixed in my part: two unused imports in `handcheck.py`; the obsolete "open the pull request" box and the D-31 "STARTED" status; and I added `tests/test_phase5_numbers.py` (20 checks), an automatic number audit that fails if a headline figure in the write-up, the decision log or the shared docs stops matching the generated results files (useful for the Phase 8 audit). **What stays open and needs other people:** (1) an independent review of the test questions' gold answers (Parth); (2) a second independent reader for the hand-check; (3) if Manya and Mehak patch the router and retrieval, a new set of held-out questions to score them (the test set cannot be reused); (4) the fair DistilBERT re-run (Parth, D-27) is outside Phase 5.
+
 **Result (2026-11-15):** the final run was done once, after the Phase F commits were pushed (clean tree, commit `80f139f`), with the preflight and the lock: **27 of 30 decisions correct (90%, interval 77% to 100%)**; 17 of 18 answerable answered; 10 of 12 unanswerable refused; 8 of 10 refusals with the tagged reason; 0 errors, 0 checker errors. Wrongly refused T12; wrongly answered T19 and T20; right behaviour with a different reason T23 and T24. Citations 54 supported, 5 not, 5 cannot tell (92% [81%, 100%]); reports 100% by construction, graph edges 13 of 18 (72%), forecast rows 6 of 6; all 7 wording rules passed. `data/processed/assistant/test_run.json` says finished; the test questions are spent and the lock must not be deleted without a written reason in D-31.
 - **Files:** `docs/results/phase5_assistant.md` (the write-up: what the assistant is, how it was evaluated, results, dev versus test, failures with their causes, the hand-check, what it does and does not show, limits, recommendations), `docs/results/phase5_assistant_test.md` (generated per-question tables), D-31 final entry in `docs/decisions.md`. `ROADMAP.md`, `CLAUDE.md` (current phase and layout), `README.md` (status table, it was stale since Phase 0) and `KNOWN_LIMITATIONS.md` (items 11 to 15) are updated.
 - **Nothing was patched after the test.** The recommendations in the write-up (router phrases, a second check for absent topics, a negation guard, new questions) are future work; the router and retrieval rules stay frozen as scored.
@@ -550,3 +552,20 @@ Daily check-in message: what is done, what is blocked, what you need from whom.
 - **Overclaiming:** no "causes", no series ranking, no forecast without its base rate, no number from synthetic data.
 - **Machine differences:** hgb probabilities depend on the machine (D-26). The assistant must read the one pinned file, and the write-up must name it.
 - **Environment:** `python` is 3.10 without pandas in this shell; use `py`.
+
+---
+
+# Phase 6 - CSP investigation planner (stretch): Riddhi's part
+
+Plan: `docs/phase6.md`. Decision: **D-35 (2026-11-15): DONE**. I did every part myself (gate, problem definition, candidates and score, solvers and `check`, evaluation and sensitivity, command line, write-up); nothing is needed from Manya, Mehak or Parth. Result: `docs/results/phase6_planner.md` (a method demonstration, no accuracy claimed).
+
+| Step | State (2026-11-15) |
+|---|---|
+| 6A gate and scope | Done (D-35, GO) |
+| 6B problem definition | Done (D-35) |
+| 6C candidates and score | Done (`src/ahis/planner/candidates.py`, `scoring.py`) |
+| 6D solvers and `check` | Done (`solver.py`, `model.py`; exact searches checked against exhaustive search) |
+| 6E comparison, sensitivity | Done (`scripts/evaluate_planner.py`, `phase6_planner_eval.md`) |
+| 6F command line, write-up, close D-35 | Done; **commit and push still to do** |
+
+Note: the decision IDs reserved in the Phase 6, 7 and 8 plans clashed with Manya's Phase 5 decisions (D-32 to D-34), so they were renumbered: Phase 6 uses D-35, Phase 7 D-36, Phase 8 D-37.

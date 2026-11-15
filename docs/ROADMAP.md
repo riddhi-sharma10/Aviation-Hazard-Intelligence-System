@@ -55,8 +55,9 @@ Assumes part-time work alongside other coursework.
   optional. No paid or subscription calls.
 - Evaluate citations: does each cited report actually support the claim?
 
-## Phase 6 - Stretch (Week 10)
+## Phase 6 - Stretch (Week 10) - DONE (D-35)
 - CSP investigation planner, only if Phases 1-5 are solid. Plain code, no cost.
+- **Status (2026-11-15): done by Riddhi.** A hand-written constraint-optimisation planner over the 16 report series (limits and score illustrative, no ground truth). The exact searches agree in all 29 test months, greedy is optimal at the default limits and not when region or category limits bind, and the hindsight check gives no support for the order as a risk ranking. A method demonstration, not a validated tool. See `docs/results/phase6_planner.md`.
 
 ## Phase 7 - Integration and pre-submission (Weeks 11-12)
 - One end-to-end demo flow, methodology and results write-up, honest failure cases, code and docs pushed.

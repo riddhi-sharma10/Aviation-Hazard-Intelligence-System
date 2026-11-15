@@ -1,4 +1,4 @@
-# Known limitations (Phases 0-5): state these in the final report
+# Known limitations (Phases 0-6): state these in the final report
 
 Written 2026-11-04 after the audit. Each item says what it affects and what we did about it.
 
@@ -33,3 +33,5 @@ Written 2026-11-04 after the audit. Each item says what it affects and what we d
 13. **Citation precision is measured against the analysts' codes, not against the narratives.** Report citations are 100% supported by construction (human-codes-only label filter, D-33), so that figure is not an achievement; graph edges 72% on the test. A dev hand-check (one reader, 40 claims) found the codes and a reading of the narrative differ on 30% of claims (the checker was never judged wrong; the codes were). Quote it as "supported by the analysts' codes", never "shown in the report".
 14. **The router is rule-based and phrase-limited.** The test exposed "the reason for", "links" and "the Other region" as unrecognised, and there is no rule for requests about individuals (D-30 frozen, not patched).
 15. **Similarity search cannot reject a plausible-sounding topic that is absent from the data** (dev D13, test T19), cannot read negation, and the embedding model reads only the first 256 tokens of a narrative (D-29).
+16. **The investigation planner (Phase 6) has no ground truth and illustrative limits.** K, m, n, s, the window and the weights are made up, the score is a rule and not a measure of risk, and nothing validates a plan against real investigations. Its hindsight check gave no support for the order as a risk ranking (28 of 145 chosen series-months elevated next month against 117 of 436 for all candidates). Report it as a method demonstration.
+17. **The planner's candidates are 7 to 9 months old** (filing lag, D-8), rest on 3 to 11 reports each (noisy excess over a small baseline), overlap between consecutive planning months (the 29 evaluation plans are not independent), and use the classifier's labels for the theme term. The problems are small (at most 36 eligible items), so the solver comparison is a demonstration and not a scaling result.
