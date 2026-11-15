@@ -891,3 +891,18 @@ Statuses were audited on 2026-11-15 (D-36): every entry is now DECIDED, DONE, FI
 - Decision: TF-IDF stays the reader (it won on validation-style grounds and in the paired test, is faster and needs no GPU).
   Wording: "DistilBERT did not beat TF-IDF with epoch selection only", not "a Transformer cannot".
 
+## D-39 Extra Phase 3 analyses: the negative result is not just stale features or a short test window (2026-11-15, Parth)
+- Status: RESULT. Table: `docs/results/phase3_extended.md` (`scripts/run_extended.py`). Added AFTER the main result (D-25); it does not replace it.
+- Question: B does not beat A+ in the main run. Is that because ASRS features are 7+ months old (filing lag, D-8) or the test window is short?
+- Variants (same 16 series, models, embargo, grid; hyperparameters chosen on each variant's own validation window): nowcast (ASRS features
+  from t-1, as if reports were instant; an upper bound, NOT a forecast anyone could make, since reports take about 6 months to arrive),
+  long window (test 2022-01..2026-05: 775 rows, 161 elevated instead of 457 and 109), and both.
+- Result (B vs A+, Brier, fixed in advance): no detectable difference in 7 of 8 cells (two model families x four variants). In
+  nowcast + long, logistic regression B is slightly WORSE than A+ (+0.0026, 95% interval [+0.0009, +0.0044]). In no variant is B better
+  than A+. One cell favours B over A++ (nowcast, logistic regression, -0.0149), but there A++ got worse; with 16 headline tests it is not
+  a finding.
+- Reading: giving the text signal fresh data and a longer test window does not make it help. Together with D-25 this strengthens the
+  negative result: no detectable gain from the text-classifier shares over raw ASRS counts, even in the most favourable setting we can build
+  from this data. It is still "no detectable gain", not proof of no signal (weather is one station per region, series are few and noisy).
+- Caution: the HGB rows are machine-dependent (D-26); the main-variant HGB numbers here differ slightly from `phase3_backtest.md`.
+
