@@ -199,6 +199,7 @@ def _report(ev: Evidence, corpus: Corpus, similarity: Similarity | None) -> list
         pred = (p.get("predicted_labels") or {}).get(axis)
         v = Verdict(acn, "report", f"{acn} carries {label} ({axis})", status, why, in_human=in_h,
                     in_predicted=(label in pred) if pred is not None else None)
+        v.signals["axis"], v.signals["label"] = axis, label                       # the claim in structured form (the hand-check reads it)
         stated = (p.get("human_codes") or {}).get(axis)
         have = corpus.codes(acn, axis)
         if stated is not None and have is not None:
