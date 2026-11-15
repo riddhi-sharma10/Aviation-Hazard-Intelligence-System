@@ -1,7 +1,7 @@
 # Phase 8 work plan: final polish
 
 Source: `docs/ROADMAP.md` Phase 8 ("Rehearse the demo and Q&A, check every reported number has a source, label unbuilt items as future work"), the last two weeks before submission.
-Written 2026-11-14. Decision ID reserved: **D-34**. Phase 7 should be finished first: code and docs frozen, the report written, the demo working from a fresh clone. This phase changes **words and checks, not code**; the only code allowed is a bug fix that is written in D-34.
+Written 2026-11-14. Decision ID: **D-37**. Phase 7 should be finished first: code and docs frozen, the report written, the demo working from a fresh clone. This phase changes **words and checks, not code**; the only code allowed is a bug fix that is written in D-37.
 
 ## Rules (from `CLAUDE.md`, D-15 and the earlier phases)
 
@@ -9,7 +9,7 @@ Written 2026-11-14. Decision ID reserved: **D-34**. Phase 7 should be finished f
 - **Unbuilt means future work, and says so.** Nothing that was cut or never built may be described as done anywhere (README, report, slides, demo, answers in the viva).
 - Zero cost and no LLM calls still hold. The wording rules still hold: "we found no...", association not causation, a forecast always shown with its base rate, no ranking of series as strongest or weakest, no number from synthetic data.
 - No data, index or key in git. `python -m pytest -q` passes before every push. No new features: a new idea goes to `docs/FUTURE_WORK.md`.
-- Write every decision in `docs/decisions.md` (D-34).
+- Write every decision in `docs/decisions.md` (D-37).
 
 ## Proposed split (role mapping was open in D-1; swap names if the team prefers)
 
@@ -32,7 +32,7 @@ Files: `docs/NUMBERS.md` (started in Phase 7), optionally `scripts/check_numbers
 - [ ] **Automated spot checks** for the headline numbers: a small script or test that recomputes from the pinned files (for example the 109 test positives and 0.239 base rate from `predictions.csv`, the B vs A+ Brier differences from `phase4_paired_tests.md`) and fails if the report and the source disagree.
   Do not re-run models for this; read the saved files.
 - [ ] **Terminology and units:** the same name for the same thing everywhere (A, A+, A++, B; elevated month; region versus airport; ACN), the same number of decimals, intervals always shown with their level (95%).
-- [ ] Remove or rewrite any claim that cannot be traced, and list what was removed in D-34.
+- [ ] Remove or rewrite any claim that cannot be traced, and list what was removed in D-37.
 
 Done when: every number has a verified source in `docs/NUMBERS.md`, the spot-check script passes, and no untraceable claim is left.
 
@@ -89,12 +89,12 @@ Done when: three timed run-throughs are logged and each person can run and expla
 
 - [ ] **Fresh clone one last time** on a clean machine or folder: install from `requirements.txt`, `python -m pytest -q` (record the count), run the demo, open every link in the README and the report (no dead file paths).
 - [ ] Repository hygiene: no CSV, index or embedding file tracked (`git ls-files`; note `docs/ceiling/sheet.csv` is a tracked, intentional file from Phase 1), no key or `.env`, no scratch or stray root files, `.gitignore` correct, no huge files.
-- [ ] Final shared docs match each other: `README.md` status table, `docs/ROADMAP.md`, `CLAUDE.md` "Current phase", `docs/PROJECT.md` banner, `docs/KNOWN_LIMITATIONS.md`, the decisions log (D-1 to D-34, none duplicated).
-- [ ] **Submission package** in the format fixed in Phase 7 (D-33): the report, the code archive or link, the demo recording or transcript, the slides if required. Put a copy on the shared Drive as a backup, and agree who submits and who checks the upload.
-- [ ] Final tag or release only if the team decided it in Phase 7. Tell everyone the freeze is final: from now on only a fix for a real bug, written in D-34 with the reason.
-- [ ] Write **D-34**: what was audited, what was removed or corrected, what was labelled future work, the final test count, the submission contents.
+- [ ] Final shared docs match each other: `README.md` status table, `docs/ROADMAP.md`, `CLAUDE.md` "Current phase", `docs/PROJECT.md` banner, `docs/KNOWN_LIMITATIONS.md`, the decisions log (D-1 to D-37, none duplicated).
+- [ ] **Submission package** in the format fixed in Phase 7 (D-36): the report, the code archive or link, the demo recording or transcript, the slides if required. Put a copy on the shared Drive as a backup, and agree who submits and who checks the upload.
+- [ ] Final tag or release only if the team decided it in Phase 7. Tell everyone the freeze is final: from now on only a fix for a real bug, written in D-37 with the reason.
+- [ ] Write **D-37**: what was audited, what was removed or corrected, what was labelled future work, the final test count, the submission contents.
 
-Done when: a fresh clone passes the tests and runs the demo, the shared docs agree, the package is submitted and backed up, and D-34 is written.
+Done when: a fresh clone passes the tests and runs the demo, the shared docs agree, the package is submitted and backed up, and D-37 is written.
 
 ---
 
@@ -106,7 +106,7 @@ Done when: a fresh clone passes the tests and runs the demo, the shared docs agr
 | 2-5 | 8B future work and unbuilt-claims sweep |
 | 3-7 | 8C Q&A answers, then two mock rounds |
 | 5-10 | 8D timed rehearsals and failure drills |
-| 8-12 | 8E fresh clone, hygiene, package, D-34 |
+| 8-12 | 8E fresh clone, hygiene, package, D-37 |
 | last 2 days | buffer: only fixes for real bugs |
 
 ## Risks to watch

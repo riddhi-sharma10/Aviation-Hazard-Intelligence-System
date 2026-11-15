@@ -1,7 +1,7 @@
 # Phase 7 work plan: integration and pre-submission
 
 Source: `docs/ROADMAP.md` Phase 7 ("One end-to-end demo flow, methodology and results write-up, honest failure cases, code and docs pushed. The write-up states the zero-expense rule and why the LLM was evaluated but not used
-for bulk labelling (TF-IDF beat it on ASRS's own codes; D-14).") and `docs/KNOWN_LIMITATIONS.md`. Written 2026-11-14, before Phase 5 is finished. Decision ID reserved: **D-33** (D-29 to D-31 are Phase 5, D-32 is Phase 6).
+for bulk labelling (TF-IDF beat it on ASRS's own codes; D-14).") and `docs/KNOWN_LIMITATIONS.md`. Written 2026-11-14, before Phase 5 is finished. Decision ID: **D-36** (D-29 to D-34 were used by Phase 5, D-35 is Phase 6).
 Weeks 11 and 12 of the roadmap. The project code freeze is Dec 10 (`docs/PHASE2_3_PLAN.md`); Phase 7 must finish its code before that and its writing soon after.
 
 This phase builds nothing new in the science. It joins what exists, writes it down honestly and makes sure someone else can run it.
@@ -15,7 +15,7 @@ This phase builds nothing new in the science. It joins what exists, writes it do
 - **Never report numbers from synthetic data.** The demo runs on the real data only.
 - No data, index, embedding file or key goes into git. Anything a demo needs that is gitignored must be reproducible from a documented command or shared over Drive.
 - Every number in the write-up comes from a file in `docs/results/` or a command that prints it. Phase 8 checks this, so write the source next to each number now.
-- `python -m pytest -q` passes before every push. Write every decision in `docs/decisions.md` (D-33).
+- `python -m pytest -q` passes before every push. Write every decision in `docs/decisions.md` (D-36).
 
 ## Proposed split (role mapping was open in D-1; swap names if the team prefers)
 
@@ -30,8 +30,8 @@ This phase builds nothing new in the science. It joins what exists, writes it do
 
 ## Phase 7A - Freeze, inventory and a fresh-clone check (Day 1-2)
 
-- [ ] Agree the freeze: after the freeze date only bug fixes and docs. Write the date in D-33. Confirm the **submission date and what must be handed in** (report, slides, demo, viva) with Parth or the instructor, and write it in D-33. This is currently unknown.
-- [ ] **Inventory:** one table in `docs/REPORT.md` (or D-33) listing every deliverable: code module, script, results file, decision ID, test file, per phase 0 to 6. Mark each as built, partly built or not built.
+- [ ] Agree the freeze: after the freeze date only bug fixes and docs. Write the date in D-36. Confirm the **submission date and what must be handed in** (report, slides, demo, viva) with Parth or the instructor, and write it in D-36. This is currently unknown.
+- [ ] **Inventory:** one table in `docs/REPORT.md` (or D-36) listing every deliverable: code module, script, results file, decision ID, test file, per phase 0 to 6. Mark each as built, partly built or not built.
 - [ ] **Fresh-clone test** (on a different machine or a new folder): clone `main`, create a clean environment, `pip install -r requirements.txt`, put the shared data files in place, run `python -m pytest -q`, then run the demo. Write down every step that failed or was missing (a package missing from `requirements.txt`, a path, a Python version).
   Known traps: `sentence-transformers` and `faiss-cpu` for Phase 5, the Python and pandas version, the data files that live on Drive (`asrs_clean.csv`, weather, BTS, labels, predictions, the index), and the machine-dependent gradient-boosting results (D-26: quote the pinned predictions file).
 - [ ] Fix `requirements.txt`, `README.md` quick start and `docs/data_download_guide.md` from what the fresh-clone test found.
@@ -75,7 +75,7 @@ Done when: `docs/REPORT.md` is complete, each number has a source in `docs/NUMBE
 ## Phase 7D - Limitations, decisions and consistency (Day 6-9)
 
 - [ ] **Update `docs/KNOWN_LIMITATIONS.md`** (it covers Phases 0 to 4): add the Phase 3 limits (109 test positives, 62 at k_sd 1.5, one weather station per region, Alaskan and Other dropped, shares noisy), the Phase 5 limits (the question-set size, the checker's trust from the hand-check, the 19.4% region subset, filing lag), and the planner's if built.
-- [ ] **Decisions log audit:** every decision referenced in the report exists (D-1 to D-33), IDs are not duplicated, superseded numbers are marked (the old "118 positives", the 765 vs 762 graph edges). Note any decision still marked PROPOSED and settle it or say it stayed a proposal.
+- [ ] **Decisions log audit:** every decision referenced in the report exists (D-1 to D-36), IDs are not duplicated, superseded numbers are marked (the old "118 positives", the 765 vs 762 graph edges). Note any decision still marked PROPOSED and settle it or say it stayed a proposal.
 - [ ] **Consistency pass over the shared docs:** `README.md` status table (it still says Phase 0 complete and Phase 1 in progress), `docs/ROADMAP.md` statuses, `CLAUDE.md` "Current phase", `docs/PROJECT.md` (the brief still describes the original LLM plan: add a banner pointing to the zero-expense update, and mark which parts were built).
 - [ ] Check that the layout section of `CLAUDE.md` lists the new modules (`forecasting/`, `assistant/`, `planner/` if built) and scripts.
 
@@ -86,10 +86,10 @@ Done when: the limitations file, the decisions log and the shared docs agree wit
 - [ ] **Cross-review:** each person reads another person's report sections and runs another person's commands from the README. Log every problem in an issue list; fix or consciously defer each one.
 - [ ] Re-run the full test suite on a fresh clone; run the demo once more from the fresh clone.
 - [ ] Final code and docs pushed to `main` (small commits, `git pull --rebase` first, no force-push). Decide with the team whether to tag the release (for example `v1.0`) and do it only then.
-- [ ] Write **D-33**: the freeze date, the submission date and format, what was built, what was cut, and any known issue shipped on purpose.
+- [ ] Write **D-36**: the freeze date, the submission date and format, what was built, what was cut, and any known issue shipped on purpose.
 - [ ] Tell the team the freeze has started, and hand over to Phase 8.
 
-Done when: `main` is final for code and docs, the tests pass on a fresh clone, D-33 is written, and the issue list has no open blocker.
+Done when: `main` is final for code and docs, the tests pass on a fresh clone, D-36 is written, and the issue list has no open blocker.
 
 ---
 
@@ -102,7 +102,7 @@ Done when: `main` is final for code and docs, the tests pass on a fresh clone, D
 | 3 | 7C outline agreed |
 | 3-9 | 7C section drafts and reviews; `NUMBERS.md` grows as numbers are written |
 | 6-9 | 7D limitations, decisions and consistency pass |
-| 9-12 | 7E cross-review, fresh-clone re-run, final push, D-33 |
+| 9-12 | 7E cross-review, fresh-clone re-run, final push, D-36 |
 
 ## Handoffs that can block someone
 
