@@ -1,7 +1,7 @@
 # Decision log
 
 Status: **PROPOSED** = written by the kit, needs the team's yes. **DECIDED** = team agreed (add date and who).
-Nothing below is DECIDED yet. Change the status and add a reason when you agree or override.
+Statuses were audited on 2026-11-15 (D-36): every entry is now DECIDED, DONE, FINAL, FROZEN, INFORMATIONAL, a RESULT, or marked SUPERSEDED with the entry that replaced it. Where an entry was written as a proposal and never signed off, it says so.
 
 ## D-1 Deadlines and owners
 - Status: PARTIALLY DECIDED (updated 2026-10-19). The Oct 14 freeze date passed - both freezes
@@ -168,7 +168,7 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   volumes across the whole range, not just this 2-month sample, before freezing.
 
 ## D-9 Airport-code mapping across sources
-- Status: OPEN
+- Status: SUPERSEDED by D-9b (2026-10-19; the region-level mapping that the project uses is done, a full per-airport crosswalk stays open and does not block anything, see KNOWN_LIMITATIONS 11).
 - ASRS uses FAA-style 3-letter codes (ORD). NOAA stations and BTS use different keys. `src/ahis/data/airports.py`
   has a first-guess ICAO mapper (K + code, with overrides for AK/HI/PR). Manya to build and check the real crosswalk.
 
@@ -233,6 +233,7 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
      (50 airports x 12 categories) to ~40-50 (7-9 regions x 5 categories) - the old numbers assumed
      the old granularity. `min_pooled_test_positives` 150 -> 75, scaled by the same ratio as
      min_viable_series (150 * 15/30 = 75) rather than picked to match the result.
+- (Superseded 2026-11-15: the 17 series and 118 positives below were replaced by the D-7b taxonomy fix and then by D-19: the final comparison has 16 series and 109 test positives, see D-25.)
 - Final verdict with all of the above: **GO**. viable_series 17 (>= 15), viable_airports(regions) 7
   (>= 5), pooled_test_positives 118 (>= 75, and 118 > 75 with room, not just barely over).
 - Trade-off accepted: the system now forecasts at *region x hazard-category* granularity, not
@@ -278,7 +279,7 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   field actually contains - check `asrs_clean_value_counts.md` before adding or editing a label,
   don't guess from the taxonomy sheet alone.
 
-## D-9 Airport-code mapping across sources + NOAA/BTS downloads (2026-10-19, BTS closed 2026-10-20)
+## D-9b Airport-code mapping across sources + NOAA/BTS downloads (2026-10-19, BTS closed 2026-10-20)
 - Status: NOAA DONE (prototype), **BTS DONE - full 2018-01..2026-05+ pull complete**, crosswalk
   partially done (region-level proven, per-airport still open but non-blocking).
 - **NOAA weather - done, programmatically, unlike ASRS.** ASRS's web tool blocks automated clicks
@@ -403,7 +404,7 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   improve F1, dropping it halves the production run.
 
 ## D-12 Scope of the production extraction run (2026-10-20)
-- Status: PROPOSED - needs team sign-off before the run.
+- Status: SUPERSEDED by D-15 (2026-10-20). It was a proposal that never got a sign-off and the production run was never made: D-15 stopped all further LLM use. Kept for the cost reasoning only.
 - Model B (Phase 3) can only use reports with a resolved airport, and only 8,864 of the 45,725
   in-range reports have one (19.4%, `data/processed/sparsity_report.md`). Extracting just those
   costs roughly Rs 430 with Haiku 5.5 and verification, versus ~Rs 2,495 for all 51,322 reports.
@@ -704,6 +705,7 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
   4x fewer nodes (6.4 vs 25.2); BFS is costlier on 39 of 50. Paths stay about 2 hops long at every setting: with 49 labels
   that co-occur on real reports the graph is inherently well connected, so density is a property of the data, not only of the
   filter. The graph is therefore a modest demonstration for A*; its value is the cited supporting ACNs, not path length.
+- Note (2026-11-15, D-36): the 765 edges are the Phase 2 comparison build (`phase2_search_comparison.md`). The graph file the assistant uses (`ahis_graph.json`, built for D-30) has 762 edges; both have the same 4 isolated labels. Quote 765 for the search comparison and 762 for the assistant.
 - Labels used: regenerated locally with `scripts/label_corpus.py` (reproduces Manya's labelling check to within rounding).
 
 ## D-31 Phase 5: forecast evidence, citation checker and evaluation (2026-11-14, Riddhi)
@@ -838,3 +840,28 @@ Nothing below is DECIDED yet. Change the status and add a reason when you agree 
 - **Final result (2026-11-15; `docs/results/phase6_planner.md`, generated tables `phase6_planner_eval.md`):** built `src/ahis/planner/` (candidates, score, model with `check`, three hand-written solvers, evaluation, plan description), `scripts/plan_investigations.py`, `scripts/evaluate_planner.py`, 146 tests plus a number audit (`tests/test_phase6_numbers.py`); the solver tests include 60 tight random instances against exhaustive search and were checked to fail when the optimised search ignores the category limit, ignores the region limit or over-prunes. Clarification of the score: both parts are scaled to 0 to 1 (excess capped at 3 SD divided by 3; theme = the largest rise in one label's share), weights 1.0, 0.5 and 0 (graph, off), instead of the unscaled sum written above. Defaults K 5, m 2, n 2, s 3, window 3 were kept.
   On the 29 planning months of the forecast test period (48 candidates each, 19 to 36 eligible): the two exact searches reach the same best score in all 29 months and no solver returned an invalid plan; **greedy is already optimal in all 29 months at the default limits** and misses the best plan in 9 to 11 months (2% to 4% of the score) when the region or category limit is 1; plain backtracking needs about 165,000 nodes where the optimised search needs about 30 (78 without the greedy start), and plain backtracking hit its 2,000,000-node cap in 8 months under loose limits. The plan is sensitive to the made-up numbers (26% to 40% of the items change when a limit is tightened by one or the window changes). **Hindsight sanity check: the chosen series were elevated in the first month after the window in 28 of 145 cases (19%), against 117 of 436 (27%) for all candidate series, so the order gives no support as a risk ranking.**
   **Conclusion:** a CSP planner can be stated, solved exactly and checked on our data, and a constraint-aware search is far cheaper than plain backtracking, but with made-up limits, a rule-based score and no ground truth it cannot be called useful; it is reported as a method demonstration, with its note printed on every plan. Not done: a quantitative evaluation of the graph term, and the optional link to the assistant (cut first). Limits: no ground truth, illustrative numbers, candidates 7 to 9 months old (filing lag), small counts, overlapping months (the 29 plans are not independent), a noisy theme, and the 19.4% resolved-airport subset.
+
+## D-36 Phase 7: integration, demo, report and the pre-submission state (2026-11-15, Riddhi)
+- Status: DONE for everything that can be done without the team; **three items stay open and are listed at the end** (submission date and hand-in format, cross-review, a second machine).
+- **Demo** (`scripts/demo.py`, `src/ahis/demo/flow.py`, `docs/DEMO.md`, saved run `docs/demo/transcript.txt`): ten steps, report and labels, graph path, forecast with base rate, report answer, refusals, causal question answered as association, citation check, the negative result, a known failure shown on purpose, and the planner as an optional last step. It runs offline (`HF_HUB_OFFLINE=1`, the MiniLM weights must be cached once), has an `--auto` mode and `--only`, and with a missing artifact it prints which file and the command that builds it and exits with code 2, no traceback. 10 tests in `tests/test_demo_flow.py`.
+- **A choice in the demo:** the dev question about a satellite hitting a spacecraft (D13) is **answered** by the assistant, which is a known failure (D-29). The demo shows it as a failure and uses other questions for the refusals (Alaska forecast, a ranking request). We did not patch the assistant: the rules were frozen before the test (D-34).
+- **Report** (`docs/REPORT.md`, 13 sections) and the number sources (`docs/NUMBERS.md`, one row per figure with its source file). `tests/test_phase7_numbers.py` checks every row against the report and the source file, and that every decimal in the report has a row, so a number that moves in a results file or a number added without a source fails the test.
+- **Fresh-clone test (2026-11-15, one Windows machine, a new folder and a new virtual environment, Python 3.13):** `git clone`, `python -m venv`, `pip install -r requirements.txt` (about 6 minutes), the data files copied in, then `python -m pytest -q`: all tests passed (525 at the time; 612 after the Phase 7 tests, and on a clone with no data files 600 pass and 12 data-dependent ones skip), and `python scripts/demo.py --auto` ran in about 70 seconds and its output matched `docs/demo/transcript.txt` line for line.
+- **What the test found:** `matplotlib` was imported by `scripts/trend_report.py` but missing from `requirements.txt` (added). `faiss-cpu`, listed as a trap in the plan, is not needed: search is exact NumPy (D-29). The comment at the top of `requirements.txt` said Phase 0 only (fixed). The MiniLM weights need one online download per machine before the demo can run offline (written in `docs/DEMO.md`). Not tested: a second machine, Linux or Mac, and a fresh download of the data (the data files were copied, not rebuilt).
+- **Secrets and data in git:** the history was searched for `sk-ant`, Google key patterns and `api_key = "..."` strings, `.env` and `.key` files, and for tracked `.csv`, `.npy`, `.zip` and `.pem` files. Nothing found except `docs/ceiling/sheet.csv`, the 50-report labelling sheet for the ceiling estimate, which is meant to be committed and holds report text only, no keys.
+- **Decisions log audit:** D-9 was defined twice, so the second is now D-9b and the first is marked superseded; D-12 was still PROPOSED and is marked superseded by D-15; the file header no longer says nothing is decided; the stale 17 series and 118 positives in D-2e carry a note; the 765 and 762 edge counts are explained in D-28. Every decision cited in the report exists.
+- **Shared docs brought into line:** README (status table, setup, demo, layout), ROADMAP, CLAUDE.md (current phase and layout), PROJECT.md (what was built and what was not), KNOWN_LIMITATIONS, `docs/data_download_guide.md` (rebuilding the artifacts).
+- **Inventory (what was built, partly built, not built):**
+
+  | Phase | Built | Partly built or not built |
+  |---|---|---|
+  | 0 data and go/no-go | loaders, taxonomy v1, schema v1.0, sparsity report; D-2 to D-10 | per-airport crosswalk (region level done) |
+  | 1 reader | baselines, LLM experiment (200 dev reports), TF-IDF reader, scoring, error analysis; D-10 to D-16 | fair DistilBERT re-run, human ceiling (both pending, D-27); the LLM on the eval set was never run (D-15) |
+  | 2 graph | labelling, graph, BFS, Dijkstra, A*, trends; D-17, D-18, D-28 | graph is dense (D-28) |
+  | 3 predictor | features, A, A+, A++, B, backtest, paired tests, sensitivity; D-19 to D-25 | one station per region; Alaskan and Other left out |
+  | 4 supporting | autoencoder, robustness audit; D-26 | small and rule-based |
+  | 5 assistant | retrieval, router, templates, forecast and graph evidence, checker, scored test; D-29 to D-34 | three wrong test decisions, listed, not patched |
+  | 6 planner | candidates, score, three solvers, check, evaluation; D-35 | method demonstration only, no ground truth |
+  | 7 integration | demo, report, number sources, fresh-clone test; D-36 | see the open items |
+
+- **Open items, not done and not claimed:** (1) **the submission date and what must be handed in** (report, slides, demo, viva) are not known to me, so the freeze date is not set; Parth or the instructor must give them, then add them here. (2) **No cross-review:** a second person has not read the report sections or run another person's commands, so `docs/REPORT.md` says its review is pending. (3) **A second machine** has not run the demo. Also not done: no slides. The two existing Phase 2 plots are embedded in the report (2026-11-15). Release tag `v1.0` created on the final Phase 7 commit at the request of Riddhi (the team had left the decision open); it can be deleted and moved if the team disagrees.
