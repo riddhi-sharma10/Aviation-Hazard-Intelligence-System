@@ -186,3 +186,19 @@ assistant:
     seed: 42
     out_dir: data/processed/assistant
     results_dir: docs/results
+
+planner:
+  # D-35 (2026-11-15): the CSP investigation planner (stretch). Every number here is ILLUSTRATIVE, not real organisation data, and the planner is not validated.
+  window_months: 3          # latest complete months used as candidates (complete = at most t-1-asrs_filing_lag_months, D-8)
+  max_items: 5              # K: investigations per planning month
+  max_per_region: 2         # m: one team per region
+  max_per_category: 2       # n: diversity over hazard categories
+  min_reports: 3            # s: an item needs at least this many supporting reports in its month
+  baseline_months: 12       # trailing months of the series' own history (past only, as the target rule D-4)
+  cap_excess_sd: 3.0        # excess over the baseline is capped at this many standard deviations
+  # score = w_excess * (capped excess in SD / cap) + w_theme * (largest increase in the share of one label) + w_graph * (graph path strength)
+  weights:
+    excess_sd: 1.0
+    theme_share: 0.5
+    graph_path: 0.0         # off by default
+  out_dir: data/processed/planner
