@@ -80,3 +80,10 @@ One row per figure quoted in the report: the figure exactly as it is written the
 | 117 of 436 | docs/KNOWN_LIMITATIONS.md | all planner candidates elevated afterwards |
 
 Numbers written as words or as plain counts (for example "49 labels", "16 series", "29 months", "30 test questions") come from the same files and are repeated in the tables above or in the results files cited in the report.
+
+## Verification status (Phase 8A, 2026-11-15)
+
+- **Every row above** is checked by `tests/test_phase7_numbers.py` against the report and its source file. Every decimal in the report must have a row. Every figure in the README, `docs/DEMO.md`, `docs/QA_PREP.md` and `docs/FUTURE_WORK.md` must appear in a results file, the decision log, the limitations or the saved demo transcript.
+- **Recomputed from the saved files, not just read** (`tests/test_headline_numbers.py`, skipped when the gitignored data is absent): 457 test series-months, 109 elevated, base rate 0.239; the B minus A+ Brier differences +0.0015 and -0.0009; the Brier range 0.184 to 0.187; the graph's 49 labels and 762 edges; the 51,322 cleaned reports; the assistant's 17 of 18 answered and 10 of 12 refused on the test questions. All agree with the report.
+- **Not yet done:** a second person re-reading each row from its source (the plan asks for someone other than the author). Until that happens the rows are checked by tests and by the author only.
+- **Known traps, handled:** the old 118 positives and 17 series are marked superseded in D-2e (the report quotes 109 and 16); 765 versus 762 edges are both quoted and explained (D-28); gradient-boosting numbers come from the pinned predictions file (D-26); per-series figures are not quoted as a ranking; intervals carry their level (95%).
