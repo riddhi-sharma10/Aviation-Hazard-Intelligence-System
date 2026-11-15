@@ -43,7 +43,7 @@ def test_every_decimal_in_the_report_has_a_row_in_the_table():
     """A figure with a decimal point (other than a date, ID, version, arXiv number or model name) that is not in NUMBERS.md has no recorded source."""
     listed = {m.lstrip("+-") for n, _, _ in ROWS for m in re.findall(r"[+-]?\d+\.\d+", n)}
     text = re.sub(r"D-\d+|\d{4}-\d{2}(-\d{2})?|arXiv \d+\.\d+|Sonnet 4\.6|k_sd 1\.5|below 1\.0|schema v1\.0", " ", REPORT)
-    text = re.sub(r"\d{4}\.\d{5}", " ", text)                               # arXiv numbers
+    text = re.sub(r"\b\d{4}\.\d{5}\b", " ", text)                               # arXiv numbers
     missing = sorted({m.lstrip("+-") for m in re.findall(r"[+-]?\d+\.\d+", text)} - listed)
     assert not missing, f"decimals in REPORT.md with no row in NUMBERS.md: {missing}"
 
@@ -55,3 +55,20 @@ def test_the_report_keeps_the_wording_rules():
     for name in ("Zhang and Mahadevan 2019", "AACKG", "AI4AirSafe", "2604.13101", "2608.04697"):
         assert name in REPORT, name
     assert "Review status" in REPORT and "has not happened yet" in REPORT      # the report must not claim a review that has not happened
+
+
+# ---- Phase 8A: numbers in the other documents an examiner reads -----------------------------------------------------------------
+
+OTHER = ["README.md", "docs/DEMO.md", "docs/QA_PREP.md", "docs/FUTURE_WORK.md"]
+SOURCES = [*sorted((ROOT / "docs" / "results").glob("*.md")), ROOT / "docs" / "decisions.md", ROOT / "docs" / "KNOWN_LIMITATIONS.md",
+           ROOT / "docs" / "demo" / "transcript.txt", ROOT / "docs" / "NUMBERS.md", ROOT / "docs" / "REPORT.md", ROOT / "docs" / "PHASE1_CHECKLIST.md"]
+FIGURE = re.compile(r"\d[\d,]*\.\d+%?|\d[\d,]*%|\b\d+ of \d+\b|\b\d{1,3},\d{3}\b")
+IGNORE = {"0.5", "1.5", "3.13", "1.0"}
+
+
+@pytest.mark.parametrize("doc", OTHER)
+def test_every_figure_in_the_other_documents_exists_in_a_source_file(doc):
+    corpus = _norm(" ".join(p.read_text(encoding="utf-8") for p in SOURCES if p.exists()))
+    text = re.sub(r"D-\d+|\d{4}-\d{2}(-\d{2})?|arXiv \d+\.\d+|\b\d{4}\.\d{5}\b|Sonnet 4\.6|k_sd 1\.5|v1\.0|v\d+\.\d+", " ", _norm((ROOT / doc).read_text(encoding="utf-8")))
+    missing = sorted({m for m in FIGURE.findall(text) if m not in IGNORE and m not in corpus})
+    assert not missing, f"{doc}: figures with no source in the results files, the decisions or the transcript: {missing}"

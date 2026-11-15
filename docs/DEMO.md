@@ -27,7 +27,7 @@ The demo reads these files. They are not in git (`data/` is ignored), so each is
 
 The demo sets `HF_HUB_OFFLINE=1`, so on a machine that has never downloaded the weights step 2 onward will fail. Download them once beforehand.
 
-Setup on a new machine: `python -m venv .venv`, activate it, `pip install -r requirements.txt` (about 6 minutes, torch is large), `python -m pytest -q` (612 tests: about 1 minute with no data files, 12 skip; about 3 minutes with them), then the demo. The demo itself takes about 70 seconds in `--auto` mode, mostly loading the index.
+Setup on a new machine: `python -m venv .venv`, activate it, `pip install -r requirements.txt` (about 6 minutes, torch is large), `python -m pytest -q` (more than 600 tests: about 1 minute with no data files, the data-dependent ones skip; about 3 minutes with them), then the demo. The demo itself takes about 70 seconds in `--auto` mode, mostly loading the index.
 
 ## The script
 
