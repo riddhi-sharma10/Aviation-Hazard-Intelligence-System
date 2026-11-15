@@ -1,4 +1,4 @@
-# Known limitations (Phases 0-4): state these in the final report
+# Known limitations (Phases 0-5): state these in the final report
 
 Written 2026-11-04 after the audit. Each item says what it affects and what we did about it.
 
@@ -28,3 +28,8 @@ Written 2026-11-04 after the audit. Each item says what it affects and what we d
 10. **The knowledge graph is dense even after the lift filter** (765 of 2,352 possible edges, paths about 2 hops, D-28). With 49 labels
     that co-occur on real reports this is a property of the data. A* is correct and expands about 4x fewer nodes than Dijkstra, but the graph
     is a modest demonstration; its value is the supporting ACNs on each edge.
+11. **Only 19.4% of reports have a resolved airport**, so every region question (forecast series, assistant region filters) rests on that subset; the latest months are incomplete because reports are filed late (D-8).
+12. **The assistant evaluation is small and its gold answers were written by the person who built the evaluation.** 30 test questions (19 with citations, 5 with graph citations), intervals wide, no independent review of the gold. The test questions are now spent: new rules need new questions.
+13. **Citation precision is measured against the analysts' codes, not against the narratives.** Report citations are 100% supported by construction (human-codes-only label filter, D-33), so that figure is not an achievement; graph edges 72% on the test. A dev hand-check (one reader, 40 claims) found the codes and a reading of the narrative differ on 30% of claims (the checker was never judged wrong; the codes were). Quote it as "supported by the analysts' codes", never "shown in the report".
+14. **The router is rule-based and phrase-limited.** The test exposed "the reason for", "links" and "the Other region" as unrecognised, and there is no rule for requests about individuals (D-30 frozen, not patched).
+15. **Similarity search cannot reject a plausible-sounding topic that is absent from the data** (dev D13, test T19), cannot read negation, and the embedding model reads only the first 256 tokens of a narrative (D-29).
