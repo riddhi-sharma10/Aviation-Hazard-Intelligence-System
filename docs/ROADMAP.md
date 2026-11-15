@@ -65,7 +65,8 @@ Assumes part-time work alongside other coursework.
 - The write-up states the zero-expense rule and why the LLM was evaluated but not used for bulk labelling
   (TF-IDF beat it on ASRS's own codes; D-14).
 
-## Phase 8 - Final polish (last two weeks)
+## Phase 8 - Final polish (last two weeks) - DONE except what needs the team (D-37)
+- **Status (2026-11-15):** number audit by tests, `docs/FUTURE_WORK.md`, `docs/QA_PREP.md`, `docs/REHEARSAL_LOG.md`, final fresh-clone check. **Open:** second readers, mock Q&A, human rehearsals, the submission package.
 - Rehearse the demo and Q&A, check every reported number has a source, label unbuilt items as future work.
 
 ## Cut order

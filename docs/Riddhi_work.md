@@ -575,3 +575,9 @@ Note: the decision IDs reserved in the Phase 6, 7 and 8 plans clashed with Manya
 # Phase 7 - Integration and pre-submission: Riddhi did every part
 
 Plan: `docs/phase7.md`. Decision: **D-36 (2026-11-15)**. Done: the demo (`scripts/demo.py`, `docs/DEMO.md`, `docs/demo/transcript.txt`), the report (`docs/REPORT.md`), the number sources and their test (`docs/NUMBERS.md`, `tests/test_phase7_numbers.py`), the fresh-clone test on one machine, the decisions-log audit and the shared-docs pass. **Still open and not mine to settle:** the submission date and hand-in format (Parth or the instructor), a second person's review of the report, the demo on a second machine, The release is tagged `v1.0`. Committed and pushed.
+
+---
+
+# Phase 8 - Final polish: Riddhi did every part
+
+Plan: `docs/phase8.md`. Decision: **D-37 (2026-11-15)**. Done: the number audit by tests, `docs/FUTURE_WORK.md`, `docs/QA_PREP.md`, `docs/REHEARSAL_LOG.md` with the failure drills, the final fresh-clone check and the repository hygiene check. **Still open and needs other people:** a second reader for the numbers and the report, the Q&A cross-reading and two mock rounds, three timed human run-throughs on the machine used on the day, the submission package and its format, and the final freeze.
