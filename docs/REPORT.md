@@ -126,7 +126,7 @@ We found no prior work that (a) uses a classical search algorithm over an aviati
 
 ## 13. Future work
 
-A fair Transformer re-run; a multi-station weather average; finer geography or more data to give the text signal a fairer test (our test could only see large effects); the LLM with the analysts' coding conventions in the prompt (never run); new assistant questions after adding the phrase forms the test exposed; a second reader for the citation hand-check; for the planner, limits and a score taken from real investigators and validated against what they did.
+A fair Transformer re-run; a multi-station weather average; finer geography or more data to give the text signal a fairer test (our test could only see large effects); the LLM with the analysts' coding conventions in the prompt (never run); new assistant questions after adding the phrase forms the test exposed; a second reader for the citation hand-check; for the planner, limits and a score taken from real investigators and validated against what they did. The full list, with why each item was not done and what it needs, is `docs/FUTURE_WORK.md`; none of it is promised as a result.
 
 ## Reproduce
 
