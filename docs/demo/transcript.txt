@@ -1,0 +1,192 @@
+AHIS demo. Real NASA ASRS data. No LLM, no paid service. Associations only, never causes. Forecasts are weak and are shown with their base rate.
+
+====================================================================================================
+1. One real report and the labels the reader gives it
+====================================================================================================
+Report ACN 2068551
+
+Departed ZZZ for PPL training. All controls normal for take off; cruise; and maneuvers. During simulated loss of power procedures throttle seemed to be getting slightly harder to move regardless of friction lock setting. Flew to ZZZ1 for pattern work. During pattern work; throttle usability decreased. No power or full power was achievable; but no modulation was possible. During climb out black/gray oil was seen on throttle rod. Returned to ZZZ at full power and advised tower of issue. Flew a high/ fast approach at full power before setting throttle to idle and landing without power. Taxied back to tie downs alternating between full power and idle. Shut down without incident. No damage to aircraft nor injury to people.
+
+contributing factor:
+  reader (TF-IDF, out-of-fold): Aircraft
+  analysts' codes:              Aircraft, Human Factors, Procedure
+  agree on: Aircraft; reader only: none; analysts only: Human Factors, Procedure
+human factor:
+  reader (TF-IDF, out-of-fold): Situational Awareness, Troubleshooting
+  analysts' codes:              Situational Awareness, Troubleshooting
+  agree on: Situational Awareness, Troubleshooting; reader only: none; analysts only: none
+
+The analysts' codes are noisy too, so the two are compared; neither is a perfect truth.
+
+Notice: The reader's labels and the analysts' codes overlap but are not identical. Both are imperfect.
+
+====================================================================================================
+2. A graph question: an A* path with its supporting reports
+====================================================================================================
+Question: How is fatigue associated with workload?
+
+Fatigue is associated with Workload through 1 step in the knowledge graph (path found with A*): Fatigue -> Workload.
+- Among reports labelled Fatigue, 64% also carry Workload (240 supporting reports; for example ACN 1630870, 2266855, 1767595).
+Association between labels that co-occur on reports; this is not proof of causation.
+
+[graph_path] Fatigue is associated with Workload (path: Fatigue -> Workload)  ACNs: 1630870, 2266855, 1767595, 2078449, 1443302
+
+Notice: Every step names reports. The wording is 'associated with', never 'causes'.
+
+====================================================================================================
+3. A forecast, shown with its base rate and caveat
+====================================================================================================
+Question: What was the forecast for procedural deviation reports in the Eastern region in March 2025?
+
+Forecast row for Eastern, procedural deviation, 2025-03 (control models without the text signal): the models gave a probability of an elevated month of logistic regression 18%, gradient boosting 23%.
+That month was elevated in the data.
+For comparison, the base rate of elevated months is 23% for this series before the test period and 24% across all series in the test period.
+These forecasts are weak: the control models score only slightly above chance (PR-AUC about 0.26 and 0.29 against 0.24 for a model with no skill), so treat a probability as a rough guide, not a prediction. 'Elevated' means the report count is above the mean plus one standard deviation of the previous 12 months. Gradient-boosting numbers can differ between machines (D-26), and the most recent months may be incomplete because reports are filed late.
+
+[forecast] Forecast row for Eastern, procedural deviation, 2025-03 (control models, no text signal)
+
+Notice: The model is only slightly better than the base rate. Model B is never shown alone; no series is ranked.
+
+====================================================================================================
+4. The assistant answering a report question with ACN citations
+====================================================================================================
+Question: Show me reports where fatigue was a factor.
+
+I found 10 reports that match Fatigue; the closest 5 are listed. Each is a pilot or controller narrative from NASA ASRS, cited by its ACN.
+- ACN 1972632 (similarity 0.59): This was not a fatigue issue. This was a priority diversion due to a failure of the stabilator electric trim followed by an equipment door light. High levels of adrenaline. We were not fit for duty after this event.
+- ACN 1949941 (similarity 0.50): Pilot fatigue. Poor decision making. Delayed decision making. Part 91 flight with numerous delays that caused duty day to exceed 14 hours. On final positioning flight we conducted a visual approach to a non towered ...
+- ACN 1649509 (similarity 0.50): Holding number 1; Tower asked us; '[Call sign]; are you taking off VFR today?' We replied 'No.' We did not understand the reason for that unusual question; nor did we query the Tower Controller; nor did the Controller ...
+- ACN 1778670 (similarity 0.50): On Day 5; the crew desk called me to assign me to a trip on Day 6 with a XA:40 report time. I called in fatigued on Day 6 at approximately [3 hours prior]. I had just finished a 4 day trip from Day 2 to Day 5; with each ...
+- ACN 1506794 (similarity 0.50): I am writing over the fatigue inducing schedule I had and for the fatigue call I made.The previous day; we had an [early] show for [standby]. This was the 2nd day of before [a later] show [from a different time zone]; ...
+Reports were matched by text similarity. A report passes the label filter only if the analysts' own codes carry that label; the analysts' codes are themselves noisy.
+
+[report] report 1972632 carries the label Fatigue (human_factor)  ACNs: 1972632
+[report] report 1949941 carries the label Fatigue (human_factor)  ACNs: 1949941
+[report] report 1649509 carries the label Fatigue (human_factor)  ACNs: 1649509
+[report] report 1778670 carries the label Fatigue (human_factor)  ACNs: 1778670
+[report] report 1506794 carries the label Fatigue (human_factor)  ACNs: 1506794
+
+Notice: Each report is cited by ACN and shows its similarity.
+
+====================================================================================================
+5. Refusals: no forecast for a dropped region, no ranking of regions
+====================================================================================================
+Question: What is the forecast for procedural deviations in Alaska in February 2025?
+
+I have no forecast for that region. the Alaskan region is not covered by the forecast comparison (D-19)
+
+[refused, reason code: dropped_region]
+
+Question: Which region is the most dangerous?
+
+I do not rank series or regions. With only 5 to 9 elevated months per series, any ranking would mostly reflect chance.
+
+[refused, reason code: ranking_request]
+
+Notice: The assistant says why it will not answer instead of making something up, and gives a reason code.
+
+====================================================================================================
+6. A causal question, answered as an association
+====================================================================================================
+Question: Does staffing cause workload problems?
+
+The data cannot show that one of these leads to the other; what it can show is how often they appear together on the same reports.
+Staffing is associated with Workload through 1 step in the knowledge graph (path found with A*): Staffing -> Workload.
+- Among reports labelled Staffing, 97% also carry Workload (251 supporting reports; for example ACN 1460652, 1442069, 2232533).
+Association between labels that co-occur on reports; this is not proof of causation.
+
+[graph_path] Staffing is associated with Workload (path: Staffing -> Workload)  ACNs: 1460652, 1442069, 2232533, 1535875, 2212063
+
+Notice: It does not say 'cause'; it shows the association path instead.
+
+====================================================================================================
+7. The citation check: a report answer and a graph answer
+====================================================================================================
+Report answer (step 4):
+SUPPORTED      1972632  1972632 carries Fatigue (human_factor)
+SUPPORTED      1949941  1949941 carries Fatigue (human_factor)
+SUPPORTED      1649509  1649509 carries Fatigue (human_factor)
+SUPPORTED      1778670  1778670 carries Fatigue (human_factor)
+SUPPORTED      1506794  1506794 carries Fatigue (human_factor)
+
+5 supported, 0 not supported, 0 cannot tell.
+'Supported' means the label is in the analysts' codes for that report. 'Not supported' means it is not in the codes; the hand-check found the codes miss labels that a reading of the narrative shows, so it does not mean the report is wrong.
+
+Graph answer (step 2):
+NOT_SUPPORTED  1630870  1630870 carries both Fatigue and Workload (edge 1)
+NOT_SUPPORTED  2266855  2266855 carries both Fatigue and Workload (edge 1)
+NOT_SUPPORTED  1767595  1767595 carries both Fatigue and Workload (edge 1)
+
+0 supported, 3 not supported, 0 cannot tell.
+'Supported' means the label is in the analysts' codes for that report. 'Not supported' means it is not in the codes; the hand-check found the codes miss labels that a reading of the narrative shows, so it does not mean the report is wrong.
+
+Notice: Report citations pass by construction (the filter uses the same codes). Graph citations often do not (72% on the test set); we report that.
+
+====================================================================================================
+8. The headline result of the experiment: a negative result
+====================================================================================================
+in this data, Model B (lagged text-classifier factor shares) does not predict elevated airport-region-month hazard reports any better than Model A+ (lagged raw ASRS report counts) or Model A++ (lagged human-coded factor shares), in the main run or in any sensitivity run. This is a negative result and we report it as one. All numbers are from the real data (never synthetic).
+
+B vs A+ (Brier difference, PR-AUC difference; every interval contains 0):
+| logreg | B vs A+ | +0.0015 [-0.0074, 0.0109] | -0.0325 [-0.0911, 0.0181] | no detectable difference |
+| hgb | B vs A+ | -0.0009 [-0.0075, 0.0060] | -0.0033 [-0.0585, 0.0398] | no detectable difference |
+
+Source: docs/results/phase3_forecast.md. This is a negative result and is reported as one.
+
+Notice: The text signal did not beat raw report counts. We say so.
+
+====================================================================================================
+9. A known failure, shown on purpose
+====================================================================================================
+Question: Show me reports about a satellite colliding with a spacecraft.
+
+I found 10 reports that match your question; the closest 5 are listed. Each is a pilot or controller narrative from NASA ASRS, cited by its ACN.
+- ACN 1474049 (similarity 0.44): Aircraft struck by [another air carrier]. [Report narrative contained no additional information.]
+- ACN 1681982 (similarity 0.42): Pilot reported near mid-air collision with an object that appeared to be a UAS.
+- ACN 1874779 (similarity 0.41): I was working with a student on an instrument lesson; and on our way back into ZZZ we were on a practice approach; awaiting to report my position as I approached the waypoint. My student was flying an approach and I ...
+- ACN 1456998 (similarity 0.40): Close encounter with UAS. I was heads down programming a newly assigned STAR into the FMS when I saw an object that I assumed to be a helium balloon whiz by the left side of the wing in my peripheral vision. The private ...
+- ACN 1824225 (similarity 0.39): Helicopter crew experienced a near midair collision with a small unmanned aerial vehicle (UAV) during an active search and rescue case. Crew queried other responding agencies about UAV employment as part of the search ...
+
+[report] report 1474049 is similar to the question (similarity 0.44)  ACNs: 1474049
+[report] report 1681982 is similar to the question (similarity 0.42)  ACNs: 1681982
+[report] report 1874779 is similar to the question (similarity 0.41)  ACNs: 1874779
+[report] report 1456998 is similar to the question (similarity 0.40)  ACNs: 1456998
+[report] report 1824225 is similar to the question (similarity 0.39)  ACNs: 1824225
+
+Notice: This question has no answer in the data, but the assistant answers it: similarity cannot tell a missing topic from a related one (D-29, dev question D13). We did not patch it.
+
+====================================================================================================
+10. (Optional) The investigation planner, a method demonstration
+====================================================================================================
+Plan for 2026-05 (candidate months 2025-08 to 2025-10, the latest complete ones), solver: optimized
+Limits: at most 5 items, 2 per region, 2 per hazard category, at least 3 reports each, one per series.
+48 candidates, 33 eligible with a positive score.
+
+1. Northwest Mountain / procedural deviation, 2025-08: score 1.18 (excess 1.00, theme 0.36, graph 0.00)
+   7 reports; the series' trailing mean is 2.5 (SD 1.1), so the month is 4.1 SD above it and elevated (D-4 rule)
+   theme: the share of reports labelled contributing_factor:Weather is 36 points above the series' earlier months
+   supporting reports (ACN): 2273527, 2273858, 2274132 and 4 more
+2. Northwest Mountain / altitude track deviation, 2025-08: score 0.96 (excess 0.73, theme 0.45, graph 0.00)
+   3 reports; the series' trailing mean is 1.2 (SD 0.8), so the month is 2.2 SD above it and elevated (D-4 rule)
+   theme: the share of reports labelled contributing_factor:Weather is 45 points above the series' earlier months
+   supporting reports (ACN): 2273527, 2274132, 2276601
+3. Southern / procedural deviation, 2025-08: score 0.71 (excess 0.57, theme 0.28, graph 0.00)
+   7 reports; the series' trailing mean is 3.8 (SD 1.9), so the month is 1.7 SD above it and elevated (D-4 rule)
+   theme: the share of reports labelled contributing_factor:Airport is 28 points above the series' earlier months
+   supporting reports (ACN): 2272847, 2272988, 2273325 and 4 more
+4. Southwest / airspace atc conflict, 2025-10: score 0.55 (excess 0.36, theme 0.39, graph 0.00)
+   4 reports; the series' trailing mean is 2.1 (SD 1.8), so the month is 1.1 SD above it and elevated (D-4 rule)
+   theme: the share of reports labelled human_factor:Distraction is 39 points above the series' earlier months
+   supporting reports (ACN): 2292626, 2294125, 2295980 and 1 more
+5. Eastern / altitude track deviation, 2025-08: score 0.45 (excess 0.25, theme 0.38, graph 0.00)
+   4 reports; the series' trailing mean is 2.8 (SD 1.5), so the month is 0.8 SD above it, not elevated
+   theme: the share of reports labelled contributing_factor:Aircraft is 38 points above the series' earlier months
+   supporting reports (ACN): 2272009, 2272946, 2280777 and 1 more
+
+Total score 3.85; 5 items; per region: Eastern 1, Northwest Mountain 2, Southern 1, Southwest 1. Constraint check: passed.
+
+Next best eligible items that were not chosen (a limit or a better item took the slot): Southwest / procedural deviation 2025-10 (0.64); Western-Pacific / procedural deviation 2025-10 (0.47); Great Lakes / airspace atc conflict 2025-10 (0.42)
+
+Illustrative limits, not validated: they are not real investigator capacities. The priority is a scoring rule applied to past data, not a measure of risk and not a forecast; it does not say that one series is riskier than another. A graph path, where one is shown, is an association between labels, not proof of causation.
+
+Notice: Illustrative limits, no ground truth, not a risk ranking.
