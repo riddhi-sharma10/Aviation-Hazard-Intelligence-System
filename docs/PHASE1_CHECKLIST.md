@@ -25,6 +25,7 @@ the LLM part is the finished dev-set experiment below.
 
 ## E. Fine-tuned Transformer baseline (free, runs locally) - to do
 - [x] Fine-tuned DistilBERT on the full train split on free Colab (T4), thresholds tuned on a 2,000-report val subset (`notebooks/train_distilbert_colab.ipynb`)
+- [x] Fair re-run (`distilbert_512`: full train, 512 tokens, 4 epochs, best epoch on val): no clear gain, TF-IDF stays (D-38)
 - [x] Scored on dev and eval with the same harness; added to both tables
 - [x] Best free reader for Phase 2-3: **TF-IDF + logistic regression** (D-16). Paired bootstrap on eval: TF-IDF better on anomaly (-0.038, p<0.001) and human_factor (-0.032, p=0.008); contributing_factor and primary_problem are ties (p=0.42, 0.09)
 

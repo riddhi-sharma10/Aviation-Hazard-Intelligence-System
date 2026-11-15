@@ -35,7 +35,7 @@ The validation scores of two depth settings differ by about 0.001, so another ma
 It meant no LLM beyond the one finished experiment (D-15). Bulk labelling, the graph, Model B's signal and the assistant use free trained or local models, and the assistant uses templates instead of generated text. The cost: we could not test the LLM on the eval set or at scale, nor a better prompt, and the assistant's wording is rigid. The benefit: the whole project reruns on a laptop for free.
 
 **11. What would you do with more time or data?**
-`docs/FUTURE_WORK.md`: the fair DistilBERT re-run, the human ceiling estimate, a multi-station weather average, finer geography or more months, new assistant questions with router fixes, and real inputs for the planner.
+`docs/FUTURE_WORK.md`: the human ceiling estimate, more DistilBERT tuning, a multi-station weather average, finer geography or more months, new assistant questions with router fixes, and real inputs for the planner.
 
 **12. What failed, and what would you not claim?**
 Failed or weak: B does not beat A+; forecasts are near the base rate; the autoencoder adds nothing; the graph is dense; the assistant got 27 of 30 test decisions right and three wrong (a causal question refused because of the phrase "the reason for", a submarine question answered with seaplane reports, a request for a pilot's name answered) and none was patched after the test. We would not claim: that the text signal is empty, that anything is causal, that any series is strongest or weakest, that the planner is validated, that a Transformer cannot beat TF-IDF, or that results from the fair re-run or the ceiling exist.

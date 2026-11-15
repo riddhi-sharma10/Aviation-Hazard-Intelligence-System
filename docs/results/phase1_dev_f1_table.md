@@ -7,6 +7,7 @@ Gold = ASRS analyst codes, canonicalised to taxonomy v1. 95% CIs from 1000 boots
 | system | micro P | micro R | micro F1 [95% CI] | macro F1 [95% CI] |
 |---|---|---|---|---|
 | distilbert | 0.761 | 0.816 | 0.787 [0.759, 0.813] | 0.583 [0.508, 0.633] |
+| distilbert_512 | 0.789 | 0.789 | 0.789 [0.762, 0.815] | 0.565 [0.490, 0.619] |
 | keyword_rules | 0.640 | 0.493 | 0.557 [0.516, 0.596] | 0.378 [0.309, 0.436] |
 | llm_few_shot_v1+verify@0.5__claude-code-sonnet | 0.784 | 0.555 | 0.650 [0.618, 0.682] | 0.617 [0.531, 0.665] |
 | llm_few_shot_v1__claude-code-sonnet | 0.777 | 0.584 | 0.667 [0.635, 0.697] | 0.627 [0.546, 0.673] |
@@ -22,6 +23,7 @@ Gold = ASRS analyst codes, canonicalised to taxonomy v1. 95% CIs from 1000 boots
 | system | micro P | micro R | micro F1 [95% CI] | macro F1 [95% CI] |
 |---|---|---|---|---|
 | distilbert | 0.760 | 0.737 | 0.748 [0.717, 0.780] | 0.455 [0.386, 0.563] |
+| distilbert_512 | 0.752 | 0.732 | 0.742 [0.713, 0.772] | 0.391 [0.338, 0.492] |
 | keyword_rules | 0.343 | 0.397 | 0.368 [0.330, 0.404] | 0.228 [0.194, 0.295] |
 | llm_few_shot_v1+verify@0.5__claude-code-sonnet | 0.716 | 0.500 | 0.589 [0.550, 0.626] | 0.343 [0.282, 0.429] |
 | llm_few_shot_v1__claude-code-sonnet | 0.669 | 0.536 | 0.595 [0.557, 0.632] | 0.326 [0.286, 0.409] |
@@ -37,6 +39,7 @@ Gold = ASRS analyst codes, canonicalised to taxonomy v1. 95% CIs from 1000 boots
 | system | micro P | micro R | micro F1 [95% CI] | macro F1 [95% CI] |
 |---|---|---|---|---|
 | distilbert | 0.665 | 0.665 | 0.665 [0.600, 0.730] | 0.383 [0.288, 0.521] |
+| distilbert_512 | 0.660 | 0.660 | 0.660 [0.595, 0.725] | 0.321 [0.247, 0.450] |
 | keyword_rules | 0.285 | 0.285 | 0.285 [0.230, 0.355] | 0.145 [0.116, 0.235] |
 | llm_few_shot_v1+verify@0.5__claude-code-sonnet | 0.602 | 0.575 | 0.588 [0.523, 0.653] | 0.283 [0.240, 0.422] |
 | llm_few_shot_v1__claude-code-sonnet | 0.595 | 0.595 | 0.595 [0.530, 0.660] | 0.272 [0.239, 0.408] |
@@ -52,6 +55,7 @@ Gold = ASRS analyst codes, canonicalised to taxonomy v1. 95% CIs from 1000 boots
 | system | micro P | micro R | micro F1 [95% CI] | macro F1 [95% CI] |
 |---|---|---|---|---|
 | distilbert | 0.447 | 0.548 | 0.492 [0.447, 0.535] | 0.301 [0.259, 0.358] |
+| distilbert_512 | 0.457 | 0.566 | 0.506 [0.460, 0.544] | 0.311 [0.268, 0.366] |
 | keyword_rules | 0.450 | 0.179 | 0.257 [0.206, 0.305] | 0.248 [0.173, 0.307] |
 | llm_few_shot_v1+verify@0.5__claude-code-sonnet | 0.637 | 0.331 | 0.436 [0.387, 0.480] | 0.340 [0.257, 0.394] |
 | llm_few_shot_v1__claude-code-sonnet | 0.626 | 0.347 | 0.447 [0.399, 0.490] | 0.343 [0.264, 0.397] |
@@ -67,6 +71,7 @@ Gold = ASRS analyst codes, canonicalised to taxonomy v1. 95% CIs from 1000 boots
 | system | micro P | micro R | micro F1 [95% CI] | macro F1 [95% CI] |
 |---|---|---|---|---|
 | distilbert | 0.520 | 0.548 | 0.533 [0.490, 0.575] | 0.326 [0.286, 0.380] |
+| distilbert_512 | 0.525 | 0.566 | 0.545 [0.502, 0.584] | 0.336 [0.294, 0.393] |
 | keyword_rules | 0.503 | 0.179 | 0.265 [0.214, 0.313] | 0.257 [0.183, 0.312] |
 | llm_few_shot_v1+verify@0.5__claude-code-sonnet | 0.679 | 0.331 | 0.445 [0.397, 0.488] | 0.346 [0.269, 0.397] |
 | llm_few_shot_v1__claude-code-sonnet | 0.674 | 0.347 | 0.458 [0.411, 0.502] | 0.351 [0.273, 0.404] |

@@ -38,10 +38,11 @@ The reader reads **the narrative only**, never the synopsis (analyst-written, le
 |---|---|---|---|---|
 | prevalence (no reading) | 0.456 | 0.533 | 0.336 | 0.399 |
 | keyword rules | 0.495 | 0.359 | 0.284 | 0.284 |
-| DistilBERT (first run, see below) | 0.722 | 0.692 | 0.720 | 0.498 |
+| DistilBERT (first run: 2 epochs, 256 tokens) | 0.722 | 0.692 | 0.720 | 0.498 |
+| DistilBERT (fair run: 512 tokens, 4 epochs, best epoch on validation) | 0.725 | 0.700 | 0.716 | 0.508 |
 | **TF-IDF + logistic regression** | **0.760** | 0.685 | 0.692 | **0.530** |
 
-(source: `docs/results/phase1_f1_table.md`, with bootstrap intervals there). TF-IDF is the reader used everywhere downstream (D-16). DistilBERT is a near tie: TF-IDF is significantly better on anomaly and human factor, tied on the other two, and DistilBERT is never significantly better. **That DistilBERT run was not a fair test** (2 epochs, 256 tokens, D-27), so we do not claim a Transformer cannot beat TF-IDF. The fair re-run (full data, 512 tokens, 4 epochs) is pending a Colab run.
+(source: `docs/results/phase1_f1_table.md`, with bootstrap intervals there). TF-IDF is the reader used everywhere downstream (D-16). The first DistilBERT run was not a fair test (2 epochs, 256 tokens, D-27), so it was repeated fairly on a free Colab GPU (full train split, 512 tokens so long reports are not cut, 4 epochs, best epoch chosen on the validation set; D-38). The fair run changes almost nothing (differences from the first run are within about 0.01, none significant) and the conclusion stands: against TF-IDF, DistilBERT is worse on anomaly (micro F1 difference -0.035, p < 0.001) and on human factor (-0.022, p = 0.04), and tied on contributing factor (+0.015) and primary problem (+0.024); it is never significantly better on micro F1. Its macro F1 on contributing factor is higher (+0.032, p = 0.014), so it may help on rare labels. TF-IDF stays the reader.
 
 Human ceiling: whether two analysts agree with each other was never measured (it needs two humans, optional item in `docs/PHASE1_CHECKLIST.md`). F1 against noisy codes has a ceiling below 1.0 that we cannot state.
 
@@ -108,7 +109,7 @@ What did not work or is weak, each with its source:
 - **The autoencoder adds nothing** (D-26). **The graph is dense** (D-28).
 - **Classifier noise:** micro F1 about 0.69 on contributing factors and 0.50 on human factors against noisy codes.
 - **The assistant's three test failures** (`phase5_assistant.md`): "the reason for" was not a recognised phrase (a causal question wrongly refused), a submarine question was answered with seaplane reports because similarity cannot tell a missing topic from a related one, and a request for a pilot's name was answered with reports (no rule for requests about individuals). Two more refusals carried the wrong reason code. None was patched after the test. The same topic-absence failure shows on a dev question and is in the demo.
-- **Not done:** the fair DistilBERT re-run, the human ceiling estimate, a multi-station weather average, a second independent reader for the hand-check.
+- **Not done:** the human ceiling estimate, a multi-station weather average, a second independent reader for the hand-check.
 
 Responsible use: the system is a research demonstration on past, voluntarily filed reports, which are biased by who files and when. It must not be used to rank airports or regions, to forecast individual events, or to assign fault.
 

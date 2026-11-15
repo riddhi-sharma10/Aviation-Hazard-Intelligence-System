@@ -4,7 +4,7 @@ Written for the team and the examiners. Nothing on this list is built, and nothi
 
 | # | Item | Why it was not done | What it would need | Source |
 |---|---|---|---|---|
-| 1 | **A fair DistilBERT run** (full train split, 512 tokens, 4 epochs, best epoch on validation), then revisit D-16 | The first run was not a fair test; the re-run needs a GPU (Colab) session and was not scheduled | One Colab run, then the paired test on the eval set. Until then we do not claim a Transformer cannot beat TF-IDF | D-16, D-27 |
+| 1 | ~~A fair DistilBERT run~~ **Done (D-38).** What is left is tuning beyond the epoch (learning rate, other encoders, head-and-tail truncation) | The fair run did not beat TF-IDF on micro F1 | A few more Colab runs with a choice of setting on validation | D-16, D-27, D-38 |
 | 2 | **A human ceiling estimate** for the labels (how well two analysts agree) | Needs two humans labelling 50 reports each; an LLM may not stand in for them (D-15) | Two teammates and about 20 minutes each with `scripts/ceiling.py` and `docs/ceiling/` | PHASE1_CHECKLIST, KNOWN_LIMITATIONS 5 |
 | 3 | **The LLM at scale**, and the second prompt that gives the model ASRS's coding conventions | The zero-expense rule (D-15); the LLM was run only on the 200 dev reports | Budget or a free local model that fits a laptop; run once on the eval set unchanged and compare | D-14, D-15, KNOWN_LIMITATIONS 6 |
 | 4 | **A multi-station weather average** per region | Needs a new data download and a crosswalk of stations | NOAA download for more stations per region; rerun Phase 3 with the same folds | KNOWN_LIMITATIONS 2 |

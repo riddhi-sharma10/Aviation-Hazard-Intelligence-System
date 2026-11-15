@@ -19,6 +19,17 @@ One row per figure quoted in the report: the figure exactly as it is written the
 | 0.692 | docs/results/phase1_f1_table.md | DistilBERT contributing factor; TF-IDF primary problem |
 | 0.720 | docs/results/phase1_f1_table.md | DistilBERT, primary problem |
 | 0.498 | docs/results/phase1_f1_table.md | DistilBERT, human factor |
+| 0.725 | docs/results/phase1_f1_table.md | DistilBERT fair run, anomaly |
+| 0.700 | docs/results/phase1_f1_table.md | DistilBERT fair run, contributing factor |
+| 0.716 | docs/results/phase1_f1_table.md | DistilBERT fair run, primary problem |
+| 0.508 | docs/results/phase1_f1_table.md | DistilBERT fair run, human factor |
+| -0.035 | docs/results/phase1_f1_table.md | paired bootstrap, DistilBERT fair run minus TF-IDF, anomaly micro F1 |
+| +0.015 | docs/results/phase1_f1_table.md | same, contributing factor micro F1 |
+| +0.024 | docs/results/phase1_f1_table.md | same, primary problem micro F1 |
+| -0.022 | docs/results/phase1_f1_table.md | same, human factor micro F1 |
+| 0.04 | docs/results/phase1_f1_table.md | p value of the human factor difference (0.040 in the table) |
+| +0.032 | docs/results/phase1_f1_table.md | same pair, contributing factor macro F1 |
+| 0.014 | docs/results/phase1_f1_table.md | p value of the contributing factor macro difference |
 | 0.760 | docs/results/phase1_f1_table.md | TF-IDF, anomaly |
 | 0.685 | docs/results/phase1_f1_table.md | TF-IDF, contributing factor |
 | 0.530 | docs/results/phase1_f1_table.md | TF-IDF, human factor |

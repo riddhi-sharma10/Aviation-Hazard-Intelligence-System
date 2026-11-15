@@ -18,7 +18,7 @@ there with a reason, not just a value.
 | Phase | What it covers | Status |
 |---|---|---|
 | **0 - Foundations & go/no-go** | Data downloads, loader, taxonomy freeze, sparsity verdict | **Done** |
-| 1 - Reader | Baselines, LLM experiment, F1 vs gold labels; best free reader is TF-IDF (D-16) | **Done** (fair DistilBERT re-run still pending, D-27) |
+| 1 - Reader | Baselines, LLM experiment, F1 vs gold labels; best free reader is TF-IDF (D-16) | **Done** (fair DistilBERT re-run done, TF-IDF stays, D-38) |
 | 2 - Knowledge graph | Label co-occurrence graph, hand-written BFS / Dijkstra / A* | **Done** (D-18, D-28) |
 | 3 - Predictor | Model A / A+ / A++ / B, rolling-origin backtest, B vs A+ | **Done**: B does not beat A+ (negative result, D-25) |
 | 4 - Supporting modules | Autoencoder feature, robustness audit | **Done**: no detectable gain (D-26) |
@@ -41,7 +41,7 @@ Full phase detail: `docs/ROADMAP.md`. Checklists with what's actually ticked:
 - Extraction record schema v1.0 **frozen**
 - An LLM was priced for the pilot (D-5); the pilot was run once on 200 dev reports and then stopped for good (D-15, no money or API credits)
 
-**Still open (see `docs/FUTURE_WORK.md`):** the full per-airport crosswalk (region level is proven and is what the GO verdict uses), the fair DistilBERT re-run, the human ceiling estimate, and the Phase 7 items in D-36.
+**Still open (see `docs/FUTURE_WORK.md`):** the full per-airport crosswalk (region level is proven and is what the GO verdict uses), the human ceiling estimate, and the Phase 7 items in D-36.
 
 ## Setup
 ```

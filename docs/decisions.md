@@ -876,3 +876,18 @@ Statuses were audited on 2026-11-15 (D-36): every entry is now DECIDED, DONE, FI
 - **Final repository check (8E, on a fresh clone of the final commit, 2026-11-15):** 642 tests passed and 2 skipped in about 2 minutes with the data in place (the 2 skips are documents that did not exist yet when the clone was made); the demo ran in 61 seconds and its output matched `docs/demo/transcript.txt` with 0 differing lines. `git ls-files` shows no CSV, index or embedding file except the intentional `docs/ceiling/sheet.csv`, no key or `.env`, no stray files in the root, and the largest tracked file is about 200 KB. New tests (`tests/test_docs_links.py`) fail on a dead file path or link in the README, CLAUDE.md, report, demo, number, future-work, Q&A, rehearsal, limitations and roadmap documents; none was dead. Decision IDs D-1 to D-37 each exist, with D-9b the only lettered duplicate.
 - **Release tag:** `v1.0` was created in Phase 7 on the commit before Phase 8 and has not been moved. If the team wants the tag to include Phase 8, delete and recreate it on the last commit.
 - **Open, not done and not claimed:** (1) the **submission package**, its format, the Drive backup and who submits: the format is not known (D-36). (2) **A second reader for each number row** and **for the report** (cross-review). (3) **Cross-reading of the Q&A and two mock rounds.** (4) **Three timed human run-throughs**, a slow-laptop drill and a run on the machine used on the day. (5) The freeze is **not** declared final because the freeze date is unknown. (6) The tag question above.
+
+## D-38 Fair DistilBERT run: TF-IDF stays the reader (2026-11-15, Parth)
+- Status: DONE. Closes the re-run reopened in D-27. Tables: `docs/results/phase1_f1_table.md` (eval), `phase1_dev_f1_table.md` (dev).
+- Run: `scripts/run_transformer.py --name distilbert_512` on a free Colab T4: full train split (32,308 reports), 512 tokens (no
+  truncation of long reports), 4 epochs, best epoch and thresholds chosen on the val set; dev and eval never used for tuning.
+- Eval set (500 reports), micro F1, DistilBERT fair run vs TF-IDF: anomaly 0.725 vs 0.760, contributing factor 0.700 vs 0.685,
+  primary problem 0.716 vs 0.692, human factor 0.508 vs 0.530.
+- Paired bootstrap (DistilBERT fair minus TF-IDF), micro F1: anomaly -0.035 (p < 0.001), contributing factor +0.015 (p = 0.066),
+  primary problem +0.024 (p = 0.14), human factor -0.022 (p = 0.040). TF-IDF is significantly better on 2 axes, tied on 2.
+  Macro F1 on contributing factor favours DistilBERT (+0.032, p = 0.014), so it may help on rare labels.
+- Versus the first DistilBERT run: gains are within about 0.01 on every axis (+0.003 anomaly, not significant), so the 256-token
+  limit and short training were not the reason it did not win.
+- Decision: TF-IDF stays the reader (it won on validation-style grounds and in the paired test, is faster and needs no GPU).
+  Wording: "DistilBERT did not beat TF-IDF with epoch selection only", not "a Transformer cannot".
+

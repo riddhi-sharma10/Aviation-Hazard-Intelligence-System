@@ -21,8 +21,8 @@ Written 2026-11-04 after the audit. Each item says what it affects and what we d
    so the human_factor axis is capped well below 1.0 (best micro F1 about 0.53). The human ceiling estimate was not measured.
 6. **The LLM was tested on the 200-report dev set only, with prompt v1** (D-14, D-15). It was not run on the 500-report eval set
    and not at scale (zero-expense rule). Partial prompt-v2 runs were removed from the tables (D-27).
-7. **Reader comparison:** TF-IDF is the reader. The fair DistilBERT run (full train, 512 tokens, 4 epochs) is pending (D-27);
-   until it is scored, do not claim a Transformer cannot beat TF-IDF.
+7. **Reader comparison:** TF-IDF is the reader. The fair DistilBERT run (full train, 512 tokens, 4 epochs, one seed, one setting) was done
+   (D-38) and still does not beat TF-IDF on micro F1. It was lightly tuned (epoch only), so say "did not beat TF-IDF", not "cannot".
 8. **Robustness audit is small and rule-based** (200 dev reports, TF-IDF reader only), see `results/phase4_summary.md`.
 9. **Graph edges show association, not causation** (CLAUDE.md). Paths come from co-occurrence of classifier labels.
 10. **The knowledge graph is dense even after the lift filter** (765 of 2,352 possible edges in the Phase 2 comparison and 762 in the graph file the assistant uses, paths about 2 hops, D-28). With 49 labels
