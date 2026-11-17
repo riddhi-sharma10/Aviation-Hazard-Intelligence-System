@@ -32,18 +32,20 @@ the comparison (D-19).
 Phase 5 (Assistant) is DONE as of 2026-11-15: a rule-based, zero-cost assistant (local embeddings, fixed templates, no LLM) answering report, link and forecast questions with citations. On the 30 test questions, scored once after the rules were frozen, 27 decisions were correct (90%); 1 answerable question was wrongly refused and 2 unanswerable ones wrongly answered. Citations are checked against the analysts' codes: report citations are 100% supported by construction (human-codes-only label filter, D-33), graph edges 72%; a hand-check found the codes and a reading of the narrative differ on 30% of claims. See @docs/results/phase5_assistant.md and D-29 to D-34.
 Phase 6 (stretch, CSP investigation planner) is DONE as of 2026-11-15 as a method demonstration: hand-written solvers over the 16 report series with illustrative limits and a rule-based score. There is no ground truth, so no accuracy is claimed, and the order of the plans gave no support as a risk ranking (hindsight check). See @docs/results/phase6_planner.md and D-35.
 Phase 7 (integration) is DONE as of 2026-11-15 except three open items: end-to-end demo (`scripts/demo.py`, @docs/DEMO.md, saved run `docs/demo/transcript.txt`), the write-up @docs/REPORT.md with number sources @docs/NUMBERS.md (checked by `tests/test_phase7_numbers.py`), and a fresh-clone test on one machine. Open: the submission date and hand-in format (the freeze date is not set), a second person's review, and a second machine. See D-36.
+Workbench (D-45, 2026-11-17): the client-facing system, built and tested, see `docs/WORKBENCH.md`.
 Phase 8 (final polish) is DONE as of 2026-11-15 except what needs the team: number audit (tests recompute the headline numbers, `tests/test_headline_numbers.py`), @docs/FUTURE_WORK.md, @docs/QA_PREP.md, @docs/REHEARSAL_LOG.md and a final fresh-clone check. Open: second readers, mock Q&A, human rehearsals, the submission package. See D-37.
 
 ## Layout
 - `src/ahis/` - library code (`asrs/` loader + taxonomy, `data/` airports, `forecasting/` target + sparsity,
   `eval/` metrics + splits, `reader/` Phase 1 extraction + baselines + scoring, `graph/` Phase 2 knowledge graph + search, `assistant/` Phase 5 retrieval, router, answers, forecast evidence, citation checker, evaluation, `planner/` Phase 6 candidates, score, solvers, `demo/` Phase 7 demo flow, `costs.py`, `schema.py`)
-- `app/` - Streamlit dashboard (`streamlit run app/Home.py`); `src/ahis/dashboard/` holds its tested logic, theme and charts (D-40, `docs/DASHBOARD.md`)
+- `workbench/web/` + `src/ahis/workbench/` - the system a client uses (D-45, `docs/WORKBENCH.md`): `python scripts/build_workbench.py` once, then `python scripts/run_workbench.py`. It does not use the dashboard below.
+- `app/` - Streamlit dashboard (`streamlit run app/Home.py`); `src/ahis/dashboard/` holds its tested logic, theme and charts (D-44, rebuilt from `docs/DASHBOARD_FINAL_SPEC.md`; colour theme in `docs/DASHBOARD.md`)
 - `configs/project.yaml` - every tunable. Proposed values are tagged with decision IDs (D-x).
 - `configs/taxonomy_v1.yaml` - FROZEN label sets (D-7b). `configs/eval_sets/` - locked Phase 1 ACN lists (D-10).
 - `schemas/` - extraction record JSON Schema (v1.0, FROZEN)
 - `scripts/` - CLIs: `load_asrs.py`, `load_weather.py`, `load_bts.py`, `sparsity_report.py`, `estimate_cost.py`,
   `make_eval_sets.py`, `run_baselines.py`, `run_extraction.py`, `run_transformer.py`, `error_sample.py`, `ceiling.py`, `run_autoencoder.py`, `run_robustness.py`, `run_expert.py`, `run_subgroups.py`, `run_evidence.py`, `score_reader.py`, `validate_records.py`,
-  `make_synthetic_asrs.py`, `demo.py` (Phase 7)
+  `make_synthetic_asrs.py`, `demo.py` (Phase 7), `make_expert_predictions.py` (dashboard), `build_workbench.py`, `run_workbench.py` (workbench)
 - `data/` - gitignored except `.gitkeep`. Never commit raw ASRS/NOAA/BTS downloads or API keys.
 - `tests/` - `python -m pytest -q` must pass before any commit
 

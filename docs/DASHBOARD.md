@@ -1,6 +1,6 @@
 # AHIS dashboard: pages, rules and color theme
 
-Plan for the web interface. Status: **built (D-40), 2026-11-15.** Run it with `streamlit run app/Home.py`. Stack: Streamlit + Plotly, local only and offline (D-15: no cost, no LLM calls).
+Plan for the web interface. Status: **rebuilt as nine pages on 2026-11-17 (D-44); the page list is in `docs/DASHBOARD_FINAL_SPEC.md`, this file keeps the colour theme and design rules.** Run it with `streamlit run app/Home.py`. Stack: Streamlit + Plotly, local only and offline (D-15: no cost, no LLM calls).
 The app reads the artifacts the demo already uses (see `docs/DEMO.md`) and calls `ahis.assistant.compose.answer()` for the assistant.
 Pages go in `app/pages/*.py`. Logic goes in `src/ahis/dashboard/` with a test for each function. Launch with `streamlit run app/Home.py`.
 

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AHIS Workbench</title>
+  <meta name="description" content="Safety analysis workbench for aviation hazard reports">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%231f4e79'/%3E%3Cg fill='%23fff'%3E%3Crect x='6' y='8' width='3' height='16'/%3E%3Crect x='11' y='8' width='3' height='16'/%3E%3Crect x='18' y='8' width='3' height='16'/%3E%3Crect x='23' y='8' width='3' height='16'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+  <script>try { var t = localStorage.getItem("ahis_theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}</script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail" id="rail" aria-label="Main navigation"></aside>
+    <div>
+      <div class="topbar"><button class="btn sm" id="menu" aria-label="Open menu">Menu</button><b>AHIS Workbench</b></div>
+      <main class="main" id="app" tabindex="-1"></main>
+    </div>
+  </div>
+  <noscript><p style="padding:24px">The workbench needs JavaScript.</p></noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

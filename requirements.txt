@@ -13,3 +13,7 @@ sentence-transformers>=3.0  # Phase 5: free local embeddings for retrieval (src/
 matplotlib>=3.7           # Phase 2: figures (scripts/trend_report.py)
 streamlit>=1.46            # dashboard (app/, src/ahis/dashboard); 1.46 added st.context.theme
 plotly>=5.18               # dashboard charts
+fastapi>=0.110             # workbench API (src/ahis/workbench/api.py)
+uvicorn>=0.27              # workbench server (scripts/run_workbench.py)
+httpx>=0.25                # workbench API tests (fastapi TestClient)
+joblib>=1.3                # the saved reader

@@ -36,3 +36,6 @@ colab/
 
 # Stray data CSVs in the repo root (belong in data/interim or data/processed)
 /*.csv
+
+# The workbench: the saved reader and report store are rebuilt by scripts/build_workbench.py; user state (cases, uploads, chats) stays on the machine
+data/workbench/
