@@ -10,6 +10,14 @@ Everything stays on this machine; nothing calls an LLM, a paid service or the ne
 
 from __future__ import annotations
 
+import os
+
+# On macOS the scikit-learn reader and the PyTorch text encoder each bring their own OpenMP library; used together in one process they can
+# crash the server with a segmentation fault. One thread each and the allow-duplicate switch avoid it (set before numpy or torch is imported).
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("KMP_DUPLICATE_LIB_OK", "TRUE")
+
 import argparse
 import sys
 import threading
