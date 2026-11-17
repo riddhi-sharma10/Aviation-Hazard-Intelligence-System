@@ -1,5 +1,6 @@
-/* AHIS Workbench. Colours are drawn from aeronautical charts and cockpit placards: chart paper, airways blue, caution amber, warning red.
-   No gradients, no shadows except on floating layers, 3px corners, one typeface family (IBM Plex, bundled, so it works offline). */
+/* AHIS Workbench. Violet scheme: violet actions on pale lavender, dark purple-tinted text, soft purple-tinted card shadows.
+   The variable names --blue, --blue-2 and --blue-soft are kept so nothing else changes: they now hold the violet shades.
+   One typeface family (IBM Plex, bundled, so it works offline). */
 
 @font-face { font-family: "IBM Plex Sans"; font-weight: 400; src: url(../fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: "IBM Plex Sans"; font-weight: 500; src: url(../fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2"); font-display: swap; }
@@ -9,43 +10,46 @@
 @font-face { font-family: "IBM Plex Mono"; font-weight: 500; src: url(../fonts/ibm-plex-mono-latin-500-normal.woff2) format("woff2"); font-display: swap; }
 
 :root {
-  --bg: #f1efe9;          /* chart paper */
-  --surface: #faf9f5;
-  --raised: #ffffff;
-  --ink: #17222d;
-  --ink-2: #3b4854;
-  --muted: #5f6b77;
-  --faint: #8a949d;
-  --line: #dcd8cf;
-  --line-2: #c4bfb2;
-  --blue: #1f4e79;        /* airways blue */
-  --blue-2: #173c5d;
-  --blue-soft: #e2eaf2;
-  --amber: #a8680b;       /* caution */
-  --amber-soft: #f3e6cb;
-  --red: #a23a2d;         /* warning, used only for "above the limit" */
-  --red-soft: #f2dcd7;
-  --green: #35734f;
-  --green-soft: #dcebe1;
+  --bg: #f6f4ff;          /* pale lavender page */
+  --surface: #ffffff;
+  --raised: #ffffff;      /* cards */
+  --ink: #19172e;         /* very dark purple-black */
+  --ink-2: #3d3a57;
+  --muted: #5c5873;
+  --faint: #6b6882;
+  --line: #e7e3f3;
+  --line-2: #d2cbe8;
+  --blue: #6c4cf1;        /* brand violet: buttons, links, active menu item */
+  --blue-2: #5838d8;      /* brand hover */
+  --blue-soft: #eeeaff;   /* soft panels, hover, active row */
+  --amber: #946016;       /* warning */
+  --amber-soft: #f7ecd5;
+  --red: #c2334b;         /* danger, used only for "above the limit" */
+  --red-soft: #fbe3e7;
+  --green: #16845b;       /* success */
+  --green-soft: #dcf3ea;
   --teal: #2b7a80;
-  --slate: #6a7682;
-  --mark: #f1deaa;
-  --focus: #1f4e79;
+  --slate: #6b6882;
+  --mark: #e4deff;        /* lilac highlight */
+  --focus: #6c4cf1;
+  --shadow: 0 1px 2px rgba(73, 48, 181, .06), 0 4px 14px rgba(73, 48, 181, .07);
   --font: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
   --mono: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
   --r: 3px;
   --rail: 228px;
 }
 :root[data-theme="dark"] {
-  --bg: #12171c; --surface: #181e25; --raised: #1e252d; --ink: #e5e8eb; --ink-2: #c3cad1; --muted: #98a3ad; --faint: #6f7a84;
-  --line: #2b343d; --line-2: #3b4650; --blue: #6fa3d3; --blue-2: #8dbbe4; --blue-soft: #1d2c3b; --amber: #d29a3f; --amber-soft: #33291a;
-  --red: #e0786a; --red-soft: #3a2220; --green: #6cb68c; --green-soft: #1b2f24; --teal: #5db3b9; --slate: #94a1ad; --mark: #4b4122; --focus: #8dbbe4;
+  --bg: #14111f; --surface: #1a1628; --raised: #211c33; --ink: #ece9fb; --ink-2: #cdc8e6; --muted: #a29db9; --faint: #8a85a3;
+  --line: #2e2842; --line-2: #40395a; --blue: #9b84ff; --blue-2: #b3a1ff; --blue-soft: #2a2250; --amber: #d9a441; --amber-soft: #342a17;
+  --red: #ec7b8d; --red-soft: #3c2029; --green: #5fc79a; --green-soft: #17302a; --teal: #5db3b9; --slate: #a29db9; --mark: #3b3170; --focus: #b3a1ff;
+  --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.3);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #12171c; --surface: #181e25; --raised: #1e252d; --ink: #e5e8eb; --ink-2: #c3cad1; --muted: #98a3ad; --faint: #6f7a84;
-    --line: #2b343d; --line-2: #3b4650; --blue: #6fa3d3; --blue-2: #8dbbe4; --blue-soft: #1d2c3b; --amber: #d29a3f; --amber-soft: #33291a;
-    --red: #e0786a; --red-soft: #3a2220; --green: #6cb68c; --green-soft: #1b2f24; --teal: #5db3b9; --slate: #94a1ad; --mark: #4b4122; --focus: #8dbbe4;
+    --bg: #14111f; --surface: #1a1628; --raised: #211c33; --ink: #ece9fb; --ink-2: #cdc8e6; --muted: #a29db9; --faint: #8a85a3;
+    --line: #2e2842; --line-2: #40395a; --blue: #9b84ff; --blue-2: #b3a1ff; --blue-soft: #2a2250; --amber: #d9a441; --amber-soft: #342a17;
+    --red: #ec7b8d; --red-soft: #3c2029; --green: #5fc79a; --green-soft: #17302a; --teal: #5db3b9; --slate: #a29db9; --mark: #3b3170; --focus: #b3a1ff;
+    --shadow: 0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.3);
   }
 }
 
@@ -102,8 +106,8 @@ p { margin: 0 0 10px; }
 .section { margin-top: 26px; }
 .section > h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
 .section > h2 .aside { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 12.5px; }
-.card { background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; }
-.card.flat { background: var(--surface); }
+.card { background: var(--raised); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; box-shadow: var(--shadow); }
+.card.flat { background: var(--surface); box-shadow: none; }
 .card > h3 { font-size: 14px; margin-bottom: 8px; }
 .grid { display: grid; gap: 16px; } .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .split { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -119,8 +123,8 @@ p { margin: 0 0 10px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 7px 14px; border-radius: var(--r); border: 1px solid var(--line-2); background: var(--raised); color: var(--ink); font-weight: 500; cursor: pointer; line-height: 1.25; transition: background .1s, border-color .1s; }
 .btn:hover { background: var(--blue-soft); border-color: var(--blue); text-decoration: none; }
 .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
-:root[data-theme="dark"] .btn.primary { color: #0e1620; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #0e1620; } }
+:root[data-theme="dark"] .btn.primary { color: #14111f; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .btn.primary { color: #14111f; } }
 .btn.primary:hover { background: var(--blue-2); border-color: var(--blue-2); }
 .btn.ghost { border-color: transparent; background: transparent; color: var(--blue); padding-left: 8px; padding-right: 8px; }
 .btn.ghost:hover { background: var(--blue-soft); }
