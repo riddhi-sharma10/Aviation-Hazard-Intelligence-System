@@ -75,6 +75,17 @@ One row per figure quoted in the report: the figure exactly as it is written the
 | 0.516 | docs/results/phase4_summary.md | autoencoder score alone, ROC-AUC on elevated months |
 | 0.150 | docs/results/phase4_summary.md | flip rate, contributing factor, all edits |
 | 0.250 | docs/results/phase4_summary.md | flip rate, human factor, all edits |
+| 0.244 | docs/results/phase4_expert_baseline.md | expert-system baseline, PR-AUC |
+| 0.305 | docs/results/phase4_expert_baseline.md | expert baseline, elevated rate at the LOW rule level |
+| 0.261 | docs/results/phase4_expert_baseline.md | expert baseline, elevated rate at the HIGH rule level |
+| 0.508 | docs/results/phase4_subgroups.md | primary problem micro F1, reports with an identified airport |
+| 0.700 | docs/results/phase4_subgroups.md | primary problem micro F1, reports without an identified airport |
+| 0.416 | docs/results/phase4_subgroups.md | human factor micro F1, shortest quarter of narratives |
+| 0.534 | docs/results/phase4_subgroups.md | human factor micro F1, longest quarter of narratives |
+| 0.088 | docs/results/phase4_evidence.md | mean fall in a label's probability when its evidence sentence is removed |
+| 0.015 | docs/results/phase4_evidence.md | same, when one random sentence is removed |
+| 0.706 | docs/results/phase4_evidence.md | ROC-AUC of the support score for right against wrong labels |
+| 0.002 | docs/results/phase4_evidence.md | largest change in micro F1 from filtering labels by support |
 | 27 of 30 | docs/results/phase5_assistant.md | assistant test decisions correct |
 | 17 of 18 | docs/results/phase5_assistant.md | answerable questions answered |
 | 10 of 12 | docs/results/phase5_assistant.md | unanswerable questions refused |

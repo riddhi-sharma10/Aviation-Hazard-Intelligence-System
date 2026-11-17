@@ -915,3 +915,22 @@ Statuses were audited on 2026-11-15 (D-36): every entry is now DECIDED, DONE, FI
 - Cost of loading: the Assistant and Reader pages load the analysts' codes for 51,319 reports (about a minute, cached for the session) and the Assistant also loads the retrieval index and the cached MiniLM weights (the weights must be downloaded once beforehand, `docs/DEMO.md`). The heavy page tests run only with `AHIS_HEAVY_TESTS=1`.
 - Not done: no deployment (the data is not in git, so a public site is not possible without sharing it); no screenshots saved; no second-person review of the page wording.
 
+## D-41 Closing three feature gaps from the feature audit: expert baseline, subgroup bias check, evidence quotes (2026-11-17, Parth)
+- Status: DONE. Audit: `docs/FEATURE_AUDIT.md`. Free, no new data, no LLM.
+- **Expert-system baseline (feature 13).** Hand-written IF-THEN rules on weather and traffic, 3 rules per hazard category, written and hashed
+  (sha256 of the rule block `986c29c1...ff86cb`, enforced by a test) BEFORE any result was run and not tuned. Only "high" (the region's training 75th
+  percentile) and the probability per risk level (smoothed training elevated rate) are fitted, on the training fold. Result (`phase4_expert_baseline.md`):
+  PR-AUC 0.244, Brier 0.190, the same as the no-model base rate, no detectable difference from Model A (all paired intervals include 0), and a higher rule level
+  does not mean more elevated months (LOW 0.305, MEDIUM 0.162, HIGH 0.261). A negative result: hand-written rules on this weather and traffic carry no more
+  skill than the ML models, which have almost none. No visibility column exists, so rules like "IF visibility is low" could not be written.
+- **Subgroup bias check (feature 15).** Reader quality by region, year, flight phase, facility type, narrative length, airport identified or not, 2024+ test split,
+  out-of-fold labels (`phase4_subgroups.md`). Material gaps (flagged and at least 0.05 in micro F1): primary_problem is much worse on reports with an
+  identified airport (0.508 against 0.700 for the rest; these are the reports the regional series, the planner and region questions use), and human_factor is much
+  worse on the shortest quarter of narratives (0.416 against 0.534 for the longest quarter). The reader is more accurate on the Ground phase for anomaly and on
+  long narratives. This measures agreement with the analysts only, not fairness to people. Reasons for the primary_problem gap were not investigated.
+- **Evidence quotes and verification (feature 3).** For every predicted label the sentence with the largest linear attribution is returned, with a support score (the
+  model's probability from that sentence alone). On the 500 eval reports (threshold chosen on dev): removing the quoted sentence lowers the label's probability by
+  0.088 against 0.015 for a random sentence (82% of cases), the support score ranks right above wrong labels at ROC-AUC 0.706, and filtering labels by it changes micro
+  F1 by at most 0.002 (as the LLM verification pass did, D-14). No human has read the quotes; `phase4_evidence_examples.md` is the hand-check sheet.
+- Not built here: the from-scratch Transformer and the LLM + LangChain layer for the assistant (see `docs/FEATURE_AUDIT.md`).
+

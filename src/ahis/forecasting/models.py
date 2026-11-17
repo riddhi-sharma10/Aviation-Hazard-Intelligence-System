@@ -38,4 +38,7 @@ def make_model(name: str, params: dict | None = None, seed: int = 42):
             max_depth=p.get("max_depth", 3), learning_rate=p.get("learning_rate", 0.1),
             max_iter=p.get("max_iter", 100), min_samples_leaf=p.get("min_samples_leaf", 20),
             l2_regularization=p.get("l2_regularization", 1.0), random_state=seed)
+    if name == "expert":          # Phase 4: hand-written rule baseline (not in MODEL_NAMES, so default runs are unchanged)
+        from .expert import ExpertRules
+        return ExpertRules()
     raise ValueError(f"unknown model {name!r}; use one of {MODEL_NAMES}")

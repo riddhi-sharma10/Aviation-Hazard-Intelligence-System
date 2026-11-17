@@ -76,8 +76,11 @@ Nodes are the 49 labels (contributing factors, human factors, hazard categories)
 
 ## 6. Supporting modules
 
-- **Autoencoder anomaly score** on weather and traffic as an extra feature: no detectable gain; Brier differences at most 0.002 and 7 of 8 intervals include 0. The score alone ranks elevated months at ROC-AUC 0.516 (`docs/results/phase4_summary.md`, D-26).
+- **Autoencoder anomaly score** on weather and traffic as an extra feature: no detectable gain; Brier differences at most 0.002 and 11 of the 12 ablation intervals include 0. The score alone ranks elevated months at ROC-AUC 0.516 (`docs/results/phase4_summary.md`, D-26).
 - **Robustness audit** of the reader on 200 dev reports: under combined rewording, entity swaps and typos, 15% of reports change their contributing-factor labels and 25% their human-factor labels (flip rates 0.150 and 0.250). Swapping runway numbers is nearly harmless. Small, rule-based, one reader.
+- **Expert-system baseline** (hand-written IF-THEN rules on weather and traffic, written and hashed before any result and not tuned): it scores like the no-model base rate (PR-AUC 0.244, Brier 0.190), is not detectably different from Model A, and a higher rule level does not mean more elevated months (elevated rate 0.305 at LOW against 0.261 at HIGH) (`docs/results/phase4_expert_baseline.md`, D-41).
+- **Bias check by group** (reader against the analysts' codes, 2024+ test reports): the reader is much worse at primary problem on reports with an identified airport (micro F1 0.508 against 0.700 for the rest, and these are the reports the regional series use) and at human factor on the shortest quarter of narratives (0.416 against 0.534 for the longest). This measures agreement with the analysts, not fairness to people (`docs/results/phase4_subgroups.md`, D-41).
+- **Evidence quotes** for the labels (no LLM): removing the quoted sentence lowers a label's probability by 0.088 against 0.015 for a random sentence, the support score ranks right above wrong labels at ROC-AUC 0.706, and filtering by it changes micro F1 by at most 0.002, as the LLM verification pass did. No person has read the quotes yet (`docs/results/phase4_evidence.md`, D-41).
 - **Reproducibility caution:** the gradient-boosting rows differ across machines (validation scores of two settings differ by about 0.001, moving test PR-AUC by about 0.03). Logistic regression reproduces exactly. The assistant and the demo read one pinned predictions file (D-26, D-31).
 
 ## 7. The assistant

@@ -9,8 +9,7 @@ Real data only. Details: `phase4_autoencoder.md` (made by `scripts/run_autoencod
   month like the other weather and traffic features (D-8). Scores exist from 2020-01 (84% of model rows).
 - Ablation: A, A+ and B, each with and without the score, same rows, folds, embargo and grid as Phase 3. A group and
   its `_ae` twin use the same hyperparameters, so they differ only in the one column.
-- Result: the score changed nothing detectable. Brier differences are at most 0.002 in size and 7 of 8 intervals
-  include 0. The one exception is HistGradientBoosting A+_ae vs A+ (Brier +0.0018, 95% interval [+0.0004, +0.0034],
+- Result: the score changed nothing detectable. Brier differences are at most 0.002 in size and 11 of the 12 ablation intervals include 0. The one exception is HistGradientBoosting A+_ae vs A+ (Brier +0.0018, 95% interval [+0.0004, +0.0034],
   i.e. slightly worse); with 12 ablation tests that is not a finding. The score alone ranks elevated test months at
   ROC-AUC 0.516 (0.5 is no signal), so it carries almost no information about elevated months on its own either.
 - Same conclusion as Phase 3: on this small, noisy data, extra signals do not beat weather, traffic and seasonality
