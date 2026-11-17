@@ -22,3 +22,4 @@ Written for the team and the examiners. Nothing on this list is built, and nothi
 ## What the project does not claim
 
 It does not claim that the text signal is empty, that elevated months cannot be forecast, that a graph path is a cause, that the planner is useful, or that a Transformer cannot beat TF-IDF. Each of those is either a limit of this data and this reader, or open work above.
+| 15 | **An LLM and LangChain answer layer for the assistant**, with the template as the fallback | Skipped on purpose (D-42): the zero-expense rule, a heavy local model for the laptop, and a new evaluation on new questions | A small local model, a check of every generated answer by the citation checker and the wording rules, and new test questions | D-15, D-42, FEATURE_AUDIT 11 |

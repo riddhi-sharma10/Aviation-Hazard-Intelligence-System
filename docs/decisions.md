@@ -934,3 +934,18 @@ Statuses were audited on 2026-11-15 (D-36): every entry is now DECIDED, DONE, FI
   F1 by at most 0.002 (as the LLM verification pass did, D-14). No human has read the quotes; `phase4_evidence_examples.md` is the hand-check sheet.
 - Not built here: the from-scratch Transformer and the LLM + LangChain layer for the assistant (see `docs/FEATURE_AUDIT.md`).
 
+## D-42 The LLM and LangChain answer layer for the assistant is not built (2026-11-17, Parth)
+- Status: DECIDED. Skip. Feature 11 of the feature list stays **partial** in `docs/FEATURE_AUDIT.md`.
+- What the feature list asked for: retrieved evidence handed to an LLM that writes the answer, with LangChain connecting retriever, prompt and model.
+- What we have: retrieval, graph evidence, forecast evidence, a refusal rule and a citation checker (D-29 to D-34); the answer itself is a fixed template, so the
+  assistant never writes free text and cannot invent a report ID or a claim.
+- Why not built: the zero-expense rule (D-15) rules out paid and hosted LLMs (including Ollama's cloud models, which also send data off the machine). A local model
+  is possible but the only one left on this Mac is llama3 8B, too heavy for 8 GB of RAM, and a smaller one means a new download. A generated answer would also need its
+  own evaluation on new questions (the 30 test questions are spent) and its own hallucination checks. The cost and risk were judged larger than the gain: no result of the
+  project depends on it.
+- Other ways considered and not taken: a LangChain chain whose model slot holds the template generator (architecture only, would have to be described as such), and a tiny
+  text-to-text model to polish the templates (weak, and it can distort the evidence).
+- What the report says: LLMs are covered by the Phase 1 experiment (three prompt styles and a verification pass on the dev set); the assistant's answer step is a template,
+  by choice, because of D-15. If the course requires an LLM in the assistant, the way back is: reinstall Ollama, use a 1B to 3B local model, keep the template as the fallback
+  when the citation checker or the wording rules reject a generated answer, and evaluate on new questions.
+

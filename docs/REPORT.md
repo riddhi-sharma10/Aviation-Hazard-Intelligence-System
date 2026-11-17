@@ -95,6 +95,8 @@ Rule-based and free (D-29 to D-34): local MiniLM embeddings over the narratives 
 | answerable answered / unanswerable refused | 17 of 18 / 10 of 12 |
 | citations supported by the analysts' codes | 54 of 59 (92%): reports 35 of 35 (by construction), graph edges 13 of 18 (72%), forecast rows 6 of 6 |
 
+**What it is not.** The feature plan named an LLM and LangChain for the answer step. We did not build them (D-42): the answer is a fixed template filled with the retrieved evidence, so the assistant cannot invent a report ID or a claim, and the zero-expense rule (D-15) rules out paid and hosted models. LLMs are covered by the Phase 1 experiment instead. A generated answer would need its own evaluation on new questions.
+
 All 7 wording rules passed (no causal wording, base rate and caveat on every forecast, no series ranking). The hand-check of the checker (one reader, 40 claims, dev run) found the analysts' codes and a reading of the narrative differ on 30% of claims, so "not supported" means "not in the codes", never "not in the report". Source: `docs/results/phase5_assistant.md`.
 
 ## 8. The planner (stretch, a method demonstration)
