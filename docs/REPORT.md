@@ -40,9 +40,13 @@ The reader reads **the narrative only**, never the synopsis (analyst-written, le
 | keyword rules | 0.495 | 0.359 | 0.284 | 0.284 |
 | DistilBERT (first run: 2 epochs, 256 tokens) | 0.722 | 0.692 | 0.720 | 0.498 |
 | DistilBERT (fair run: 512 tokens, 4 epochs, best epoch on validation) | 0.725 | 0.700 | 0.716 | 0.508 |
+| explicit small Transformer written from scratch, small (128 wide, 2 layers) | 0.727 | 0.666 | 0.682 | 0.504 |
+| explicit small Transformer written from scratch, base (256 wide, 4 layers) | 0.723 | 0.679 | 0.662 | 0.497 |
 | **TF-IDF + logistic regression** | **0.760** | 0.685 | 0.692 | **0.530** |
 
 (source: `docs/results/phase1_f1_table.md`, with bootstrap intervals there). TF-IDF is the reader used everywhere downstream (D-16). The first DistilBERT run was not a fair test (2 epochs, 256 tokens, D-27), so it was repeated fairly on a free Colab GPU (full train split, 512 tokens so long reports are not cut, 4 epochs, best epoch chosen on the validation set; D-38). The fair run changes almost nothing (differences from the first run are within about 0.01, none significant) and the conclusion stands: against TF-IDF, DistilBERT is worse on anomaly (micro F1 difference -0.035, p < 0.001) and on human factor (-0.022, p = 0.04), and tied on contributing factor (+0.015) and primary problem (+0.024); it is never significantly better on micro F1. Its macro F1 on contributing factor is higher (+0.032, p = 0.014), so it may help on rare labels. TF-IDF stays the reader.
+
+**An explicit small Transformer, written from scratch** (`src/ahis/reader/mini_transformer.py`: token and position embeddings, multi-head self-attention with a padding mask, residual connections, layer normalisation, a feed-forward layer, no pretrained weights; D-43) was trained on the same training reports at two sizes, up to 20 epochs with the best epoch chosen on the validation set. It is about as good as the pretrained DistilBERT on anomaly and human factor and a little worse on contributing factor (micro F1 difference -0.034 for the small one) and primary problem (-0.033), and it is below TF-IDF on anomaly (-0.032) and human factor (-0.026), significantly. So pretraining helped little on this task and no Transformer beat TF-IDF. One run per size and one seed.
 
 Human ceiling: whether two analysts agree with each other was never measured (it needs two humans, optional item in `docs/PHASE1_CHECKLIST.md`). F1 against noisy codes has a ceiling below 1.0 that we cannot state.
 

@@ -30,6 +30,18 @@ One row per figure quoted in the report: the figure exactly as it is written the
 | 0.04 | docs/results/phase1_f1_table.md | p value of the human factor difference (0.040 in the table) |
 | +0.032 | docs/results/phase1_f1_table.md | same pair, contributing factor macro F1 |
 | 0.014 | docs/results/phase1_f1_table.md | p value of the contributing factor macro difference |
+| 0.727 | docs/results/phase1_f1_table.md | from-scratch Transformer (small), anomaly micro F1 |
+| 0.666 | docs/results/phase1_f1_table.md | same, contributing factor |
+| 0.682 | docs/results/phase1_f1_table.md | same, primary problem |
+| 0.504 | docs/results/phase1_f1_table.md | same, human factor |
+| 0.723 | docs/results/phase1_f1_table.md | from-scratch Transformer (base), anomaly |
+| 0.679 | docs/results/phase1_f1_table.md | same, contributing factor |
+| 0.662 | docs/results/phase1_f1_table.md | same, primary problem |
+| 0.497 | docs/results/phase1_f1_table.md | same, human factor |
+| -0.034 | docs/results/phase1_f1_table.md | paired, small from-scratch Transformer minus DistilBERT, contributing factor micro F1 |
+| -0.033 | docs/results/phase1_f1_table.md | same pair, primary problem micro F1 |
+| -0.032 | docs/results/phase1_f1_table.md | paired, small from-scratch Transformer minus TF-IDF, anomaly micro F1 |
+| -0.026 | docs/results/phase1_f1_table.md | same pair, human factor micro F1 |
 | 0.760 | docs/results/phase1_f1_table.md | TF-IDF, anomaly |
 | 0.685 | docs/results/phase1_f1_table.md | TF-IDF, contributing factor |
 | 0.530 | docs/results/phase1_f1_table.md | TF-IDF, human factor |

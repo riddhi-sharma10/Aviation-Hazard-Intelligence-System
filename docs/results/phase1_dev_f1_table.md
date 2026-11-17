@@ -15,6 +15,8 @@ Gold = ASRS analyst codes, canonicalised to taxonomy v1. 95% CIs from 1000 boots
 | llm_structured_v1__claude-code-sonnet | 0.691 | 0.476 | 0.564 [0.529, 0.600] | 0.587 [0.521, 0.635] |
 | llm_zero_shot_v1+verify@0.5__claude-code-sonnet | 0.764 | 0.516 | 0.616 [0.586, 0.647] | 0.599 [0.512, 0.647] |
 | llm_zero_shot_v1__claude-code-sonnet | 0.743 | 0.522 | 0.613 [0.583, 0.644] | 0.595 [0.506, 0.643] |
+| mini_transformer_base | 0.762 | 0.807 | 0.784 [0.756, 0.810] | 0.619 [0.550, 0.672] |
+| mini_transformer_small | 0.752 | 0.797 | 0.774 [0.746, 0.802] | 0.624 [0.558, 0.673] |
 | prevalence | 0.623 | 0.516 | 0.564 [0.527, 0.602] | 0.109 [0.103, 0.119] |
 | tfidf_logreg | 0.801 | 0.824 | 0.812 [0.785, 0.838] | 0.668 [0.596, 0.717] |
 
@@ -31,6 +33,8 @@ Gold = ASRS analyst codes, canonicalised to taxonomy v1. 95% CIs from 1000 boots
 | llm_structured_v1__claude-code-sonnet | 0.687 | 0.514 | 0.588 [0.548, 0.628] | 0.345 [0.300, 0.423] |
 | llm_zero_shot_v1+verify@0.5__claude-code-sonnet | 0.741 | 0.541 | 0.625 [0.586, 0.663] | 0.390 [0.345, 0.472] |
 | llm_zero_shot_v1__claude-code-sonnet | 0.697 | 0.550 | 0.615 [0.576, 0.654] | 0.367 [0.328, 0.447] |
+| mini_transformer_base | 0.738 | 0.701 | 0.719 [0.685, 0.751] | 0.418 [0.360, 0.523] |
+| mini_transformer_small | 0.714 | 0.699 | 0.706 [0.672, 0.742] | 0.394 [0.337, 0.501] |
 | prevalence | 0.585 | 0.560 | 0.572 [0.540, 0.607] | 0.105 [0.102, 0.128] |
 | tfidf_logreg | 0.748 | 0.703 | 0.725 [0.692, 0.757] | 0.388 [0.329, 0.493] |
 
@@ -47,6 +51,8 @@ Gold = ASRS analyst codes, canonicalised to taxonomy v1. 95% CIs from 1000 boots
 | llm_structured_v1__claude-code-sonnet | 0.595 | 0.595 | 0.595 [0.525, 0.660] | 0.292 [0.264, 0.426] |
 | llm_zero_shot_v1+verify@0.5__claude-code-sonnet | 0.604 | 0.595 | 0.599 [0.533, 0.662] | 0.358 [0.297, 0.508] |
 | llm_zero_shot_v1__claude-code-sonnet | 0.600 | 0.600 | 0.600 [0.535, 0.665] | 0.346 [0.292, 0.496] |
+| mini_transformer_base | 0.685 | 0.685 | 0.685 [0.615, 0.745] | 0.439 [0.313, 0.581] |
+| mini_transformer_small | 0.665 | 0.665 | 0.665 [0.595, 0.730] | 0.397 [0.306, 0.541] |
 | prevalence | 0.275 | 0.275 | 0.275 [0.210, 0.340] | 0.033 [0.029, 0.053] |
 | tfidf_logreg | 0.640 | 0.640 | 0.640 [0.570, 0.705] | 0.315 [0.240, 0.441] |
 
@@ -63,6 +69,8 @@ Gold = ASRS analyst codes, canonicalised to taxonomy v1. 95% CIs from 1000 boots
 | llm_structured_v1__claude-code-sonnet | 0.647 | 0.287 | 0.397 [0.349, 0.445] | 0.301 [0.231, 0.352] |
 | llm_zero_shot_v1+verify@0.5__claude-code-sonnet | 0.670 | 0.303 | 0.417 [0.367, 0.465] | 0.313 [0.243, 0.367] |
 | llm_zero_shot_v1__claude-code-sonnet | 0.657 | 0.308 | 0.419 [0.370, 0.465] | 0.313 [0.243, 0.366] |
+| mini_transformer_base | 0.449 | 0.636 | 0.527 [0.484, 0.564] | 0.403 [0.325, 0.467] |
+| mini_transformer_small | 0.419 | 0.559 | 0.479 [0.436, 0.517] | 0.293 [0.255, 0.344] |
 | prevalence | 0.415 | 0.387 | 0.400 [0.360, 0.438] | 0.097 [0.088, 0.111] |
 | tfidf_logreg | 0.442 | 0.573 | 0.499 [0.458, 0.539] | 0.391 [0.312, 0.451] |
 
@@ -79,6 +87,8 @@ Gold = ASRS analyst codes, canonicalised to taxonomy v1. 95% CIs from 1000 boots
 | llm_structured_v1__claude-code-sonnet | 0.695 | 0.287 | 0.406 [0.357, 0.454] | 0.305 [0.235, 0.358] |
 | llm_zero_shot_v1+verify@0.5__claude-code-sonnet | 0.707 | 0.303 | 0.424 [0.374, 0.473] | 0.317 [0.246, 0.371] |
 | llm_zero_shot_v1__claude-code-sonnet | 0.698 | 0.308 | 0.427 [0.377, 0.474] | 0.317 [0.248, 0.371] |
+| mini_transformer_base | 0.515 | 0.636 | 0.569 [0.532, 0.605] | 0.431 [0.359, 0.487] |
+| mini_transformer_small | 0.477 | 0.559 | 0.515 [0.473, 0.551] | 0.316 [0.280, 0.364] |
 | prevalence | 0.525 | 0.387 | 0.446 [0.407, 0.484] | 0.114 [0.106, 0.130] |
 | tfidf_logreg | 0.514 | 0.573 | 0.542 [0.503, 0.579] | 0.422 [0.348, 0.476] |
 

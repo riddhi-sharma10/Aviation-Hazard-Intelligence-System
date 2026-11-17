@@ -35,18 +35,17 @@ describes it is missing), **Missing**.
 | 15 | Robustness / bias testing | **Done, with limits** | Robustness audit (`phase4_robustness.md`): flip rates 12 / 15 / 4 / 25% under combined edits | **Bias check closed 2026-11-17 (D-41, `phase4_subgroups.md`):** primary_problem is much worse on reports with an identified airport (0.508 vs 0.700) and human_factor on the shortest narratives (0.416 vs 0.534). Measures agreement with the analysts only; TF-IDF reader only; cause of the primary_problem gap not investigated |
 
 ## Also in the feature list's note
-- "A small explicit Transformer implementation is recommended": **not built.** DistilBERT was fine-tuned from pretrained weights; no Transformer
-  was implemented from scratch.
+- "A small explicit Transformer implementation is recommended": **built (D-43).** `src/ahis/reader/mini_transformer.py`, trained from scratch at two sizes; about as good
+  as DistilBERT on two axes, below TF-IDF. (DistilBERT itself was still fine-tuned from pretrained weights.)
 - Responsible AI evaluation covers hallucination (citation checker, LLM grounding), robustness and, once added, bias.
 
 ## Summary (updated 2026-11-17 after D-41)
-- **Done or done with limits: 14 of 15.** Partial: 1 (feature 11, the RAG assistant has no LLM and no LangChain). Not built: the recommended from-scratch Transformer.
+- **Done or done with limits: 14 of 15.** Partial: 1 (feature 11, the RAG assistant has no LLM and no LangChain, skipped on purpose, D-42). The recommended from-scratch Transformer is built (D-43).
 - The three gaps closed on 2026-11-17 (features 3, 13, 15) are in D-41; two of them (expert rules, evidence filter) are honest negative results, and the bias check found two real gaps.
 - The core of the project (reader, graph + A*, forecast experiment, autoencoder, planner, assistant, citations) is built and honestly reported.
-  The gaps are the expert-system baseline, the bias check, evidence quotes for the labels, the LLM + LangChain layer in the assistant, and an
-  explicit Transformer.
+  The one gap left is the LLM + LangChain layer in the assistant, skipped on purpose (D-42).
 
 ## Gaps still open
 1. ~~Expert-system risk baseline~~, ~~bias / subgroup check~~ and ~~evidence quotes~~: **done, D-41.**
-4. **Explicit small Transformer** (recommended note): a from-scratch encoder trained on the narratives, scored with the same harness.
+4. ~~Explicit small Transformer~~: **done, D-43.**
 5. **LLM + LangChain layer for the assistant** (feature 11): decided to skip, D-42. Stays partial.

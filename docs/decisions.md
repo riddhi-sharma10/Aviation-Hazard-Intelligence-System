@@ -949,3 +949,17 @@ Statuses were audited on 2026-11-15 (D-36): every entry is now DECIDED, DONE, FI
   by choice, because of D-15. If the course requires an LLM in the assistant, the way back is: reinstall Ollama, use a 1B to 3B local model, keep the template as the fallback
   when the citation checker or the wording rules reject a generated answer, and evaluate on new questions.
 
+## D-43 Explicit small Transformer trained from scratch: close to DistilBERT, below TF-IDF (2026-11-17, Parth)
+- Status: RESULT. Closes the "explicit Transformer implementation" note of the feature list. Tables: `docs/results/phase1_f1_table.md` (eval, 5 paired comparisons) and `phase1_dev_f1_table.md`.
+- Model: `src/ahis/reader/mini_transformer.py`, written out part by part (embeddings, multi-head self-attention with padding mask, residuals, layer norm, feed-forward, masked mean
+  pooling, one linear head per axis), no pretrained weights, vocabulary from the training narratives only. Two sizes (small: 128 wide, 2 layers; base: 256 wide, 4 layers),
+  up to 20 epochs on a free Colab GPU, best epoch and thresholds chosen on the validation set; dev and eval never used for tuning. One run per size, one seed.
+- Eval set (500 reports), micro F1 small / base: anomaly 0.727 / 0.723, contributing factor 0.666 / 0.679, primary problem 0.682 / 0.662, human factor 0.504 / 0.497
+  (TF-IDF 0.760 / 0.685 / 0.692 / 0.530; DistilBERT fair run 0.725 / 0.700 / 0.716 / 0.508).
+- Paired tests: against TF-IDF, small is worse on anomaly (-0.032) and human factor (-0.026), borderline on contributing factor (-0.019, p = 0.050), tied on primary problem; base is
+  worse on anomaly (-0.036) and human factor (-0.033). Against DistilBERT, small and base are tied on anomaly and human factor, and worse on contributing factor (small -0.034, base -0.021)
+  and primary problem (small -0.033, base -0.054). Small has a higher macro F1 than DistilBERT on anomaly (+0.064).
+- Reading: my expectation before the run was that a from-scratch model would clearly trail DistilBERT; it did not. On this task (about 32,000 short reports, noisy labels) pretraining helped
+  little, mainly on contributing factor and primary problem, and no Transformer beat the TF-IDF classifier. TF-IDF stays the reader (D-16, D-38).
+- Limits: one seed, one run per size, epochs the only tuned setting; the training logs (best epoch, parameter count) were not saved into the repo.
+
