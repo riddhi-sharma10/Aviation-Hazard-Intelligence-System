@@ -13,6 +13,51 @@ Start with `CLAUDE.md` (rules and repo layout), `docs/PROJECT.md` (the full idea
 non-obvious choice (why this model, why this threshold, why this date range) is written down
 there with a reason, not just a value.
 
+## What is in the project
+
+| Layer | What it does | Where |
+|---|---|---|
+| Reader | Labels each ASRS narrative with anomaly, contributing-factor, primary-problem and human-factor labels (TF-IDF + logistic regression; narrative only, never the synopsis or the ACN) | `src/ahis/reader/`, D-16 |
+| Knowledge graph | 49 label nodes, edges from co-occurrence, searched with hand-written BFS, Dijkstra and A* (association, not causation) | `src/ahis/graph/`, D-18, D-28 |
+| Predictor | Models A, A+, A++ and B on 16 FAA-region x hazard-category series, rolling-origin backtest with an embargo, paired bootstrap | `src/ahis/forecasting/`, D-19 to D-25 |
+| Assistant | Local embeddings, a rule-based router, fixed templates, citations to ACNs and graph paths, refusals, a citation checker | `src/ahis/assistant/`, D-29 to D-34 |
+| Supporting modules | Autoencoder anomaly feature, robustness audit, expert-rule baseline, subgroup bias check, evidence quotes, a from-scratch Transformer | D-26, D-41, D-43 |
+| Planner (stretch) | Constraint-optimisation investigation planner, a method demonstration | `src/ahis/planner/`, D-35 |
+| Workbench and dashboard | Local interfaces over the same artifacts | `docs/WORKBENCH.md`, `docs/DASHBOARD.md` |
+
+```
+NASA ASRS reports + NOAA weather + BTS traffic
+        -> loader and taxonomy (frozen) -> reader labels (out-of-fold)
+        -> graph (A*)  /  forecast features (A, A+, A++, B)  /  retrieval index
+        -> assistant, forecaster, planner, workbench, dashboard
+```
+
+## Main results, stated plainly
+
+- **The central experiment is a negative result.** Adding the text-classifier signal (Model B) to lagged raw report counts (A+) gave no detectable
+  gain in Brier score, and no detectable gain over human-coded shares (A++), in the main run or any sensitivity run (D-23 to D-25, D-39). Every model is
+  only slightly above the 0.239 base rate. The test could only see large effects (109 positives), so this is "no detectable gain", not proof of no signal.
+- **A free TF-IDF reader beat the LLM we tested** on the 200 dev reports, and no Transformer (DistilBERT, or one written from scratch) beat TF-IDF on the eval set (D-14, D-38, D-43).
+- **The assistant** answered 27 of 30 frozen test questions correctly (17 of 18 answerable answered, 10 of 12 unanswerable refused); citations are checked against the analysts' codes, not the narratives (D-31).
+- **The planner** has no ground truth and gives no support as a risk ranking (D-35).
+- Failures are listed, not hidden: `docs/results/phase5_assistant.md`, `docs/KNOWN_LIMITATIONS.md`.
+
+## Rules the project follows
+
+- No future leakage: weather and traffic through t-1, ASRS features through t-7 (6-month filing lag), rolling-origin backtests, never random splits.
+- Real data only in reported numbers; synthetic files (ACNs starting with 9) are for testing code.
+- Zero expense after the one LLM experiment (D-15); few-shot examples come from the train split only; nothing is tuned on the 500-report eval set.
+- Forecasts are shown only with their base rate and a caveat; series and regions are never ranked; a graph path is an association.
+
+## Responsible use
+
+AHIS is a research demonstration on past, voluntarily filed reports, which are biased by who files and when. Do not use it to rank airports or
+regions, to forecast individual events, or to assign fault. Reader labels agree with the analysts' codes only partly (the codes are noisy too).
+
+## Data and privacy
+
+ASRS, NOAA and BTS data are public but are not redistributed here: `data/` is gitignored except `.gitkeep`. No API keys or raw downloads belong in git.
+
 ## Status (2026-11-15): Phases 0 to 7 done, three Phase 7 items open (D-36)
 
 | Phase | What it covers | Status |
@@ -158,6 +203,21 @@ docs/                PROJECT.md (the idea), ROADMAP.md (the plan), decisions.md 
                      is the way it is), PHASE0/PHASE1_CHECKLIST.md (what's ticked), results/ (measured
                      tables), data_download_guide.md
 ```
+
+## Documentation map
+
+| Need | File |
+|---|---|
+| The write-up | `docs/REPORT.md`, with number sources in `docs/NUMBERS.md` |
+| Every decision and its reason | `docs/decisions.md` |
+| Limits and what is not claimed | `docs/KNOWN_LIMITATIONS.md`, `docs/FUTURE_WORK.md` |
+| Demo and viva preparation | `docs/DEMO.md`, `docs/QA_PREP.md`, `docs/REHEARSAL_LOG.md` |
+| Client system and dashboard | `docs/WORKBENCH.md`, `docs/DASHBOARD.md` |
+| Feature coverage | `docs/FEATURE_AUDIT.md` |
+
+## Team
+
+Parth, Manya, Mehak and Riddhi (BMU B.Tech CSE). Each decision in `docs/decisions.md` names its owner.
 
 ## Novelty claim
 We found no prior work that (a) uses a classical search algorithm over an aviation causal graph to
